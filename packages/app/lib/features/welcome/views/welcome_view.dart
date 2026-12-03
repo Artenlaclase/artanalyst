@@ -320,7 +320,7 @@ class WelcomeView extends StatelessWidget {
       children: [
         _WelcomeFeatureCard(
           icon: Icons.menu_book_rounded,
-          title: 'Explora un catálogo\nde obras maestras',
+          title: 'Explora un catálogo\nde obras maestras de dominio público',
           subtitle: 'Desde los grandes artistas hasta obras imperdibles.',
           imageAsset: 'assets/images/vermeer.jpg',
           imageAlignment: const Alignment(0, -0.35),
