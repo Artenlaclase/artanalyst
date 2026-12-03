@@ -31,12 +31,55 @@ class _CatalogViewState extends State<CatalogView> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
-        title: const Row(
-          children: [
-            AppLogo(size: 48),
-            SizedBox(width: 10),
-            Text('ArtAnalyst', style: TextStyle(fontWeight: FontWeight.bold)),
-          ],
+        title: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = MediaQuery.of(context).size.width < 600;
+            return Row(
+              children: [
+                const AppLogo(size: 48),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: isCompact
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'Artanalist:',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                height: 1.1,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              'Herramienta de Análisis de Obras',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: isDark ? Colors.white70 : Colors.black54,
+                                height: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        )
+                      : const Text(
+                          'Artanalist: Herramienta de Análisis de Obras',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 19,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                ),
+              ],
+            );
+          },
         ),
         actions: [
           IconButton(

@@ -38,7 +38,7 @@ class LicenseGuideView extends StatelessWidget {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      'En ArtAnalyst la ética y transparencia legal no son una nota al pie, sino un pilar pedagógico esencial para la formación en historia del arte.',
+                      'En Artanalist: Herramienta de Análisis de Obras la ética y transparencia legal no son una nota al pie, sino un pilar pedagógico esencial para la formación en historia del arte.',
                       style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
                     ),
                   ],
@@ -56,7 +56,7 @@ class LicenseGuideView extends StatelessWidget {
               const Text(
                 'Un cuadro de Rembrandt o Leonardo da Vinci pintado hace 400 o 500 años está inequívocamente en el dominio público debido a la expiración de los derechos de autor patrimoniales del artista. '
                 'Sin embargo, una fotografía digital de alta resolución tomada recientemente por un museo o una agencia fotográfica puede estar sujeta a derechos de autor o derechos afines del fotógrafo y de la institución.\n\n'
-                'Por esta razón, ArtAnalyst evalúa exclusivamente los derechos de la reproducción digital, asegurando un uso legalmente intachable.',
+                'Por esta razón, Artanalist: Herramienta de Análisis de Obras evalúa exclusivamente los derechos de la reproducción digital, asegurando un uso legalmente intachable.',
                 style: TextStyle(fontSize: 14, height: 1.5),
               ),
 
@@ -107,7 +107,7 @@ class LicenseGuideView extends StatelessWidget {
                 subtitle: 'Solo Enlace a Fuente Oficial',
                 description: 'La institución retiene todos los derechos sobre la fotografía digital (ej. Louvre, Prado, agencias privadas).',
                 rules: [
-                  'ArtAnalyst NO aloja ni distribuye la imagen para proteger el copyright.',
+                  'Artanalist: Herramienta de Análisis de Obras NO aloja ni distribuye la imagen para proteger el copyright.',
                   'Se ofrece una ficha técnica completa con un botón directo para consultar la obra en el catálogo oficial del museo.',
                   'El estudiante puede realizar el análisis formal usando como referencia la ventana del museo.',
                 ],
@@ -123,7 +123,7 @@ class LicenseGuideView extends StatelessWidget {
               const SizedBox(height: 8),
               const Text(
                 'Muchos archivos en repositorios colaborativos poseen licencias territoriales ambiguas (como "pd-us", válida únicamente en los Estados Unidos pero posiblemente protegida en la Unión Europea o América Latina). '
-                'ArtAnalyst descarta por defecto cualquier reproducción que no cuente con una renuncia mundial inequívoca (CC0 o PDM mundial), asignándole semáforo Rojo por precaución jurídica.',
+                'Artanalist: Herramienta de Análisis de Obras descarta por defecto cualquier reproducción que no cuente con una renuncia mundial inequívoca (CC0 o PDM mundial), asignándole semáforo Rojo por precaución jurídica.',
                 style: TextStyle(fontSize: 14, height: 1.5),
               ),
 

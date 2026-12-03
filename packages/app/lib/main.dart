@@ -30,7 +30,7 @@ class ArtAnalystApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp.router(
-        title: 'ArtAnalyst - Análisis Visual & Semáforo de Licencias',
+        title: 'Artanalist: Herramienta de Análisis de Obras',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,

@@ -1,6 +1,6 @@
 {
-  "name": "ArtAnalyst",
-  "short_name": "ArtAnalyst",
+  "name": "Artanalist: Herramienta de Análisis de Obras",
+  "short_name": "Artanalist: Herramienta de Análisis de Obras",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#FAF8F5",

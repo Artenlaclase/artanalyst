@@ -907,7 +907,7 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Guía de Uso de ArtAnalyst',
+                          'Guía de Uso de Artanalist: Herramienta de Análisis de Obras',
                           style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -915,7 +915,7 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
                   ),
                   SizedBox(height: 10),
                   Text(
-                    'ArtAnalyst combina herramientas de análisis visual formal, aprendizaje metodológico guiado '
+                    'Artanalist: Herramienta de Análisis de Obras combina herramientas de análisis visual formal, aprendizaje metodológico guiado '
                     'y un motor estricto de respeto por los derechos de autor (Semáforo Legal). Descubre cómo aprovechar todas sus capacidades.',
                     style: TextStyle(color: Color(0xFFE8F5E9), fontSize: 15, height: 1.5),
                   ),
@@ -1124,7 +1124,7 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
             _buildQuizQuestion(
               isDark: isDark,
               questionNumber: 3,
-              question: '¿Por qué ArtAnalyst bloquea la descarga o muestra un semáforo rojo para ciertas reproducciones de cuadros de 500 años de antigüedad?',
+              question: '¿Por qué Artanalist: Herramienta de Análisis de Obras bloquea la descarga o muestra un semáforo rojo para ciertas reproducciones de cuadros de 500 años de antigüedad?',
               options: [
                 'Porque el artista original aún posee derechos de autor patrimoniales.',
                 'Porque la fotografía digital de alta resolución puede estar sujeta a derechos de autor del museo o fotógrafo.',

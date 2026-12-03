@@ -58,7 +58,7 @@ class CopyrightPlaceholder extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'ArtAnalyst no aloja ni muestra directamente esta fotografía digital para respetar estrictamente los derechos de autor de $institution.',
+                'Artanalist: Herramienta de Análisis de Obras no aloja ni muestra directamente esta fotografía digital para respetar estrictamente los derechos de autor de $institution.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, height: 1.4),
               ),
