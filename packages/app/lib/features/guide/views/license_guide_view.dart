@@ -1,18 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:art_analyst_app/core/widgets/app_logo.dart';
 
 class LicenseGuideView extends StatelessWidget {
   const LicenseGuideView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/catalog'),
-        ),
-        title: const Text('Guía Educativa de Propiedad Intelectual'),
+        automaticallyImplyLeading: !isMobile,
+        leading: isMobile
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => context.go('/catalog'),
+              ),
+        titleSpacing: isMobile ? 12 : null,
+        title: isMobile
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Semáforo Legal',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
+                      height: 1.1,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    'Propiedad Intelectual',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white70 : Colors.black54,
+                      height: 1.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              )
+            : const Text(
+                'Guía Educativa de Propiedad Intelectual',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+        actions: isMobile
+            ? const [
+                Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Center(child: ArtenlaclaseLinkButton(width: 72)),
+                ),
+              ]
+            : null,
       ),
       body: Center(
         child: ConstrainedBox(

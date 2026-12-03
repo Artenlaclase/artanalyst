@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_cubit.dart';
+import 'package:art_analyst_app/core/widgets/app_logo.dart';
 
 class StudyView extends StatefulWidget {
   final int initialTab;
@@ -31,22 +32,66 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Volver al catálogo',
-          onPressed: () => context.go('/catalog'),
-        ),
-        title: Text(
-          'Guía Metodológica y Estudio de Arte',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : Colors.black87,
-          ),
-        ),
+        automaticallyImplyLeading: !isMobile,
+        leading: isMobile
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Volver al catálogo',
+                onPressed: () => context.go('/catalog'),
+              ),
+        titleSpacing: isMobile ? 12 : null,
+        title: isMobile
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Guía de Estudio',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
+                      height: 1.1,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    'Panofsky & Wölfflin',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white70 : Colors.black54,
+                      height: 1.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              )
+            : Text(
+                'Guía Metodológica y Estudio de Arte',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+        actions: isMobile
+            ? const [
+                Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Center(child: ArtenlaclaseLinkButton(width: 72)),
+                ),
+              ]
+            : null,
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
