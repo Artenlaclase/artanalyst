@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:art_analyst_shared/shared.dart';
 import 'package:art_analyst_app/core/widgets/smart_artwork_image.dart';
+import 'package:art_analyst_app/core/widgets/app_logo.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_cubit.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_state.dart';
 import 'package:art_analyst_app/features/analysis/cubit/analysis_cubit.dart';
@@ -70,44 +71,96 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 700;
+    final isCompactTabs = screenWidth < 600;
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Volver al catálogo',
-          onPressed: () => context.go('/catalog'),
-        ),
+        automaticallyImplyLeading: !isMobile,
+        leading: isMobile
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Volver al catálogo',
+                onPressed: () => context.go('/catalog'),
+              ),
+        titleSpacing: isMobile ? 12 : null,
         title: Row(
           children: [
             const Icon(Icons.face_retouching_natural_rounded, color: Color(0xFF8B4513)),
             const SizedBox(width: 10),
-            Text(
-              'Sesión: 20 Autorretratos en Dominio Público',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
-              ),
+            Expanded(
+              child: isMobile
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '20 Autorretratos',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black87,
+                            height: 1.1,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          'Dominio Público',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: isDark ? Colors.white70 : Colors.black54,
+                            height: 1.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    )
+                  : Text(
+                      'Sesión: 20 Autorretratos en Dominio Público',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
             ),
           ],
         ),
+        actions: isMobile
+            ? const [
+                Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Center(child: ArtenlaclaseLinkButton(width: 72)),
+                ),
+              ]
+            : null,
         bottom: TabBar(
           controller: _tabController,
-          labelStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
-          unselectedLabelStyle: const TextStyle(fontSize: 13.5),
-          tabs: const [
+          labelPadding: isCompactTabs ? const EdgeInsets.symmetric(horizontal: 4) : null,
+          labelStyle: TextStyle(
+            fontSize: isCompactTabs ? 12.5 : 14.5,
+            fontWeight: FontWeight.bold,
+          ),
+          unselectedLabelStyle: TextStyle(fontSize: isCompactTabs ? 12 : 13.5),
+          tabs: [
             Tab(
-              icon: Icon(Icons.grid_view_rounded),
-              text: 'Galería de los 20 Autorretratos',
+              icon: const Icon(Icons.grid_view_rounded),
+              text: isCompactTabs ? 'Galería (20)' : 'Galería de los 20 Autorretratos',
             ),
             Tab(
-              icon: Icon(Icons.alt_route_rounded),
-              text: 'Ruta: 4 Estaciones de Aprendizaje',
+              icon: const Icon(Icons.alt_route_rounded),
+              text: isCompactTabs ? '4 Estaciones' : 'Ruta: 4 Estaciones de Aprendizaje',
             ),
             Tab(
-              icon: Icon(Icons.draw_rounded),
-              text: 'Taller Creativo & Rúbrica',
+              icon: const Icon(Icons.draw_rounded),
+              text: isCompactTabs ? 'Taller y Rúbrica' : 'Taller Creativo & Rúbrica',
             ),
           ],
         ),

@@ -27,78 +27,83 @@ class _CatalogViewState extends State<CatalogView> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 700;
 
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
-        title: LayoutBuilder(
-          builder: (context, constraints) {
-            final isCompact = MediaQuery.of(context).size.width < 600;
-            return Row(
-              children: [
-                const AppLogo(size: 48),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: isCompact
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              'Artanalist:',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                height: 1.1,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              'Herramienta de Análisis de Obras',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: isDark ? Colors.white70 : Colors.black54,
-                                height: 1.2,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        )
-                      : const Text(
-                          'Artanalist: Herramienta de Análisis de Obras',
+        titleSpacing: isMobile ? 12 : 16,
+        title: Row(
+          children: [
+            AppLogo(size: isMobile ? 40 : 48),
+            SizedBox(width: isMobile ? 8 : 10),
+            Expanded(
+              child: isMobile
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Artanalist:',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 19,
+                            fontSize: 15.5,
+                            height: 1.1,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                ),
-              ],
-            );
-          },
+                        Text(
+                          'Herramienta de Análisis de Obras',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                            color: isDark ? Colors.white70 : Colors.black54,
+                            height: 1.2,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    )
+                  : const Text(
+                      'Artanalist: Herramienta de Análisis de Obras',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 19,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+            ),
+          ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Sesión: 20 Autorretratos en Dominio Público',
-            icon: const Icon(Icons.face_retouching_natural_rounded),
-            onPressed: () => context.go('/session/self-portraits'),
-          ),
-          IconButton(
-            tooltip: 'Guía Metodológica y Estudio de Arte',
-            icon: const Icon(Icons.auto_stories_rounded),
-            onPressed: () => context.go('/study'),
-          ),
-          IconButton(
-            tooltip: 'Guía de Licencias y Derechos',
-            icon: const Icon(Icons.help_outline_rounded),
-            onPressed: () => context.go('/licenses-guide'),
-          ),
-          const SizedBox(width: 8),
-        ],
+        actions: isMobile
+            ? const [
+                Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Center(child: ArtenlaclaseLinkButton(width: 70)),
+                ),
+              ]
+            : [
+                IconButton(
+                  tooltip: 'Sesión: 20 Autorretratos en Dominio Público',
+                  icon: const Icon(Icons.face_retouching_natural_rounded),
+                  onPressed: () => context.go('/session/self-portraits'),
+                ),
+                IconButton(
+                  tooltip: 'Guía Metodológica y Estudio de Arte',
+                  icon: const Icon(Icons.auto_stories_rounded),
+                  onPressed: () => context.go('/study'),
+                ),
+                IconButton(
+                  tooltip: 'Guía de Licencias y Derechos',
+                  icon: const Icon(Icons.help_outline_rounded),
+                  onPressed: () => context.go('/licenses-guide'),
+                ),
+                const SizedBox(width: 8),
+              ],
       ),
       body: BlocBuilder<CatalogCubit, CatalogState>(
         builder: (context, state) {

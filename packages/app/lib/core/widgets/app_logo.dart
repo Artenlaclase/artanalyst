@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:art_analyst_app/core/utils/url_helper.dart';
 
 /// Logotipo oficial de ArtAnalyst / artenlaclase.cl.
 /// Usa el archivo PNG transparente `assets/images/logo.png` (trazo blanco) y lo
@@ -102,6 +103,39 @@ class ArtenlaclaseLogo extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Botón clicable con el logotipo de www.artenlaclase.cl que abre el sitio web
+/// en una nueva pestaña. Reutilizado en el `NavigationRail` (escritorio) y en
+/// la cabecera `AppBar` (móvil).
+class ArtenlaclaseLinkButton extends StatelessWidget {
+  final double width;
+  final EdgeInsetsGeometry padding;
+
+  const ArtenlaclaseLinkButton({
+    super.key,
+    this.width = 76,
+    this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Visitar www.artenlaclase.cl',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => openExternalUrl(
+          context,
+          'https://www.artenlaclase.cl',
+          title: 'www.artenlaclase.cl',
+        ),
+        child: Padding(
+          padding: padding,
+          child: ArtenlaclaseLogo(width: width),
+        ),
+      ),
     );
   }
 }
