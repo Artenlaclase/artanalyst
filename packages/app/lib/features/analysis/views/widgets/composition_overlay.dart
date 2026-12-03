@@ -59,6 +59,16 @@ class _CompositionPainter extends CustomPainter {
 
     // 1. Rule of Thirds
     if (showThirds) {
+      // Marco perimetral exacto del formato de la obra (horizontal, vertical o cuadrado)
+      final framePaint = Paint()
+        ..color = Colors.amber.withOpacity(0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+      canvas.drawRect(
+        Rect.fromLTWH(0.75, 0.75, size.width - 1.5, size.height - 1.5),
+        framePaint,
+      );
+
       final w3 = size.width / 3;
       final h3 = size.height / 3;
 

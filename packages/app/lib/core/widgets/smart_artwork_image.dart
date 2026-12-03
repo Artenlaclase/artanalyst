@@ -15,6 +15,10 @@ class SmartArtworkImage extends StatelessWidget {
   final double? width;
   final double? height;
 
+  /// Callback opcional que notifica la relación de aspecto real (`width / height`)
+  /// una vez decodificada la imagen (horizontal, vertical o cuadrada).
+  final ValueChanged<double>? onAspectRatioResolved;
+
   const SmartArtworkImage({
     super.key,
     this.artworkId,
@@ -26,6 +30,7 @@ class SmartArtworkImage extends StatelessWidget {
     this.placeholderArtist,
     this.width,
     this.height,
+    this.onAspectRatioResolved,
   });
 
   /// Mapeo de identificadores de obra a activos locales de alta fidelidad empaquetados.
@@ -36,27 +41,61 @@ class SmartArtworkImage extends StatelessWidget {
     'a5000000-0000-0000-0000-000000000005': 'assets/images/friedrich.jpg',
   };
 
+  ImageProvider _assetProvider(String path, {String? package}) {
+    return ResizeImage.resizeIfNeeded(
+      cacheWidth,
+      null,
+      AssetImage(path, package: package),
+    );
+  }
+
+  ImageProvider _networkProvider(String url) {
+    return ResizeImage.resizeIfNeeded(
+      cacheWidth,
+      null,
+      NetworkImage(url),
+    );
+  }
+
+  Widget _buildImage({
+    required ImageProvider provider,
+    ImageLoadingBuilder? loadingBuilder,
+    ImageErrorWidgetBuilder? errorBuilder,
+  }) {
+    if (onAspectRatioResolved == null) {
+      return Image(
+        image: provider,
+        fit: fit,
+        width: width,
+        height: height,
+        loadingBuilder: loadingBuilder,
+        errorBuilder: errorBuilder,
+      );
+    }
+
+    return _TrackedImage(
+      imageProvider: provider,
+      fit: fit,
+      width: width,
+      height: height,
+      loadingBuilder: loadingBuilder,
+      errorBuilder: errorBuilder,
+      onAspectRatioResolved: onAspectRatioResolved!,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // 1. Verificar si existe un activo local pre-cargado para este ID de obra
     final localAsset = artworkId != null ? localAssets[artworkId] : null;
 
     if (localAsset != null) {
-      return Image.asset(
-        localAsset,
-        fit: fit,
-        width: width,
-        height: height,
-        cacheWidth: cacheWidth,
+      return _buildImage(
+        provider: _assetProvider(localAsset),
         errorBuilder: (context, error, stackTrace) {
           // Intentar con la clave de paquete si se ejecuta desde monorepo
-          return Image.asset(
-            localAsset,
-            package: 'art_analyst_app',
-            fit: fit,
-            width: width,
-            height: height,
-            cacheWidth: cacheWidth,
+          return _buildImage(
+            provider: _assetProvider(localAsset, package: 'art_analyst_app'),
             errorBuilder: (context2, error2, stackTrace2) {
               return _buildFromUrl(context, imageUrl);
             },
@@ -74,20 +113,11 @@ class SmartArtworkImage extends StatelessWidget {
     }
 
     if (url.startsWith('assets/')) {
-      return Image.asset(
-        url,
-        fit: fit,
-        width: width,
-        height: height,
-        cacheWidth: cacheWidth,
+      return _buildImage(
+        provider: _assetProvider(url),
         errorBuilder: (context, error, stackTrace) {
-          return Image.asset(
-            url,
-            package: 'art_analyst_app',
-            fit: fit,
-            width: width,
-            height: height,
-            cacheWidth: cacheWidth,
+          return _buildImage(
+            provider: _assetProvider(url, package: 'art_analyst_app'),
             errorBuilder: (context2, error2, stackTrace2) => _buildFallback(context),
           );
         },
@@ -98,12 +128,8 @@ class SmartArtworkImage extends StatelessWidget {
   }
 
   Widget _buildNetworkImage(BuildContext context, String url, String? secondaryUrl) {
-    return Image.network(
-      url,
-      fit: fit,
-      width: width,
-      height: height,
-      cacheWidth: cacheWidth,
+    return _buildImage(
+      provider: _networkProvider(url),
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;
         return Container(
@@ -192,6 +218,110 @@ class SmartArtworkImage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Widget interno que escucha el [ImageStream] del [ImageProvider] compartido
+/// (sin duplicar descargas gracias a la caché de Flutter) para reportar la
+/// relación de aspecto real (`width / height`) de la imagen decodificada.
+class _TrackedImage extends StatefulWidget {
+  final ImageProvider imageProvider;
+  final BoxFit fit;
+  final double? width;
+  final double? height;
+  final ImageLoadingBuilder? loadingBuilder;
+  final ImageErrorWidgetBuilder? errorBuilder;
+  final ValueChanged<double> onAspectRatioResolved;
+
+  const _TrackedImage({
+    required this.imageProvider,
+    required this.fit,
+    this.width,
+    this.height,
+    this.loadingBuilder,
+    this.errorBuilder,
+    required this.onAspectRatioResolved,
+  });
+
+  @override
+  State<_TrackedImage> createState() => _TrackedImageState();
+}
+
+class _TrackedImageState extends State<_TrackedImage> {
+  ImageStream? _imageStream;
+  ImageStreamListener? _listener;
+  double? _lastReportedRatio;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolveImage();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TrackedImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.imageProvider != oldWidget.imageProvider) {
+      _lastReportedRatio = null;
+      _resolveImage();
+    }
+  }
+
+  void _resolveImage() {
+    final newStream = widget.imageProvider.resolve(createLocalImageConfiguration(context));
+    if (newStream.key == _imageStream?.key) return;
+
+    _stopListening();
+    _imageStream = newStream;
+    _listener = ImageStreamListener(
+      (ImageInfo info, bool synchronousCall) {
+        final w = info.image.width;
+        final h = info.image.height;
+        if (w > 0 && h > 0) {
+          final ratio = w / h;
+          if (_lastReportedRatio == null || (_lastReportedRatio! - ratio).abs() > 0.002) {
+            _lastReportedRatio = ratio;
+            if (synchronousCall) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) widget.onAspectRatioResolved(ratio);
+              });
+            } else if (mounted) {
+              widget.onAspectRatioResolved(ratio);
+            }
+          }
+        }
+      },
+      onError: (Object exception, StackTrace? stackTrace) {
+        // El error visual se maneja en el errorBuilder del widget Image.
+      },
+    );
+    _imageStream!.addListener(_listener!);
+  }
+
+  void _stopListening() {
+    if (_imageStream != null && _listener != null) {
+      _imageStream!.removeListener(_listener!);
+    }
+    _imageStream = null;
+    _listener = null;
+  }
+
+  @override
+  void dispose() {
+    _stopListening();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Image(
+      image: widget.imageProvider,
+      fit: widget.fit,
+      width: widget.width,
+      height: widget.height,
+      loadingBuilder: widget.loadingBuilder,
+      errorBuilder: widget.errorBuilder,
     );
   }
 }

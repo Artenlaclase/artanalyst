@@ -25,30 +25,7 @@ class ArtworkRepository {
   // CATÁLOGO COMPLETO DE OBRAS MAESTRAS (INCLUYE LOS 20 AUTORRETRATOS EN DOMINIO PÚBLICO)
   // =========================================================================
   final List<Artwork> _mockArtworks = const [
-    // --- SESIÓN ESPECIAL: 20 AUTORRETRATOS FUNDAMENTALES EN DOMINIO PÚBLICO ---
-'''
-
-for m in meta:
-    k = m['key']
-    u = urls.get(k, {})
-    thumb = u.get('thumb', '')
-    dart_code += f'''    Artwork(
-      id: '{m["id"]}',
-      externalId: 'sp-{k}',
-      source: 'wikimedia',
-      title: '{m["title"]}',
-      artistName: '{m["artist"]}',
-      dateDisplay: '{m["year"]}',
-      medium: '{m["medium"]}',
-      dimensions: '{m["dims"]}',
-      description: '{m["desc"].replace("'", "\\\\'")}',
-      officialUrl: '{m["officialUrl"]}',
-      department: '{m["movement"]}',
-    ),
-'''
-
-dart_code += '''
-    // --- OBRAS MAESTRAS HISTÓRICAS ADICIONALES DEL CATÁLOGO ---
+    // --- OBRAS MAESTRAS HISTÓRICAS PRINCIPALES DEL CATÁLOGO ---
     // 1. Postimpresionismo - Van Gogh (Sombrero de paja)
     Artwork(
       id: 'a1000000-0000-0000-0000-000000000001',
@@ -259,7 +236,30 @@ dart_code += '''
       officialUrl: 'https://www.belvedere.at/en/art/artworks/the-kiss',
       department: 'Modernismo',
     ),
-  ];
+
+    // --- SESIÓN ESPECIAL: 20 AUTORRETRATOS FUNDAMENTALES EN DOMINIO PÚBLICO ---
+'''
+
+for m in meta:
+    k = m['key']
+    u = urls.get(k, {})
+    thumb = u.get('thumb', '')
+    dart_code += f'''    Artwork(
+      id: '{m["id"]}',
+      externalId: 'sp-{k}',
+      source: 'wikimedia',
+      title: '{m["title"]}',
+      artistName: '{m["artist"]}',
+      dateDisplay: '{m["year"]}',
+      medium: '{m["medium"]}',
+      dimensions: '{m["dims"]}',
+      description: '{m["desc"].replace("'", "\\\\'")}',
+      officialUrl: '{m["officialUrl"]}',
+      department: '{m["movement"]}',
+    ),
+'''
+
+dart_code += '''  ];
 
   // =========================================================================
   // IMÁGENES Y METADATOS DE LICENCIA (TODOS LOS 20 AUTORRETRATOS EN VERDE CC0/PDM)

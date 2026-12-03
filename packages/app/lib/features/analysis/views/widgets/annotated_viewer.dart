@@ -33,6 +33,52 @@ class _AnnotatedViewerState extends State<AnnotatedViewer> {
   bool _showPalette = false;
   bool _showAnnotations = true;
   bool _isAnnotatingMode = false;
+  double? _resolvedAspectRatio;
+
+  @override
+  void didUpdateWidget(covariant AnnotatedViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.artwork.id != widget.artwork.id ||
+        oldWidget.image?.imageUrl != widget.image?.imageUrl) {
+      _resolvedAspectRatio = null;
+      _transformationController.value = Matrix4.identity();
+    }
+  }
+
+  @override
+  void dispose() {
+    _transformationController.dispose();
+    super.dispose();
+  }
+
+  /// Estima la proporción inicial (`ancho / alto`) antes de decodificar la imagen:
+  /// 1) Proporción real decodificada de la imagen (`_resolvedAspectRatio`).
+  /// 2) Metadatos `image.width / image.height` si existen.
+  /// 3) Dimensiones físicas de ficha museográfica (convención `alto x ancho cm`).
+  /// 4) Cuadrado neutro (`1.0`) mientras carga.
+  double _resolveEffectiveAspectRatio(ArtworkImage image) {
+    if (_resolvedAspectRatio != null && _resolvedAspectRatio! > 0) {
+      return _resolvedAspectRatio!;
+    }
+    if (image.width != null &&
+        image.height != null &&
+        image.width! > 0 &&
+        image.height! > 0) {
+      return image.width! / image.height!;
+    }
+    final dims = widget.artwork.dimensions;
+    if (dims != null) {
+      final match = RegExp(r'(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)').firstMatch(dims);
+      if (match != null) {
+        final heightVal = double.tryParse(match.group(1)!);
+        final widthVal = double.tryParse(match.group(2)!);
+        if (heightVal != null && widthVal != null && heightVal > 0 && widthVal > 0) {
+          return (widthVal / heightVal).clamp(0.3, 3.5);
+        }
+      }
+    }
+    return 1.0;
+  }
 
   // Predefined sample palette for demonstration
   final List<ArtworkColorSwatch> _samplePalette = const [
@@ -142,23 +188,23 @@ class _AnnotatedViewerState extends State<AnnotatedViewer> {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Stack(
-          children: [
-            // 1. Zoomable Artwork Canvas
-            InteractiveViewer(
-              transformationController: _transformationController,
-              minScale: 1.0,
-              maxScale: 6.0,
-              boundaryMargin: const EdgeInsets.all(40),
-              child: GestureDetector(
-                onTapDown: (details) => _handleTapDown(details, constraints),
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: (image.width != null && image.height != null)
-                        ? (image.width! / image.height!)
-                        : 0.8,
+    final effectiveAspectRatio = _resolveEffectiveAspectRatio(image);
+
+    return Stack(
+      children: [
+        // 1. Zoomable Artwork Canvas
+        InteractiveViewer(
+          transformationController: _transformationController,
+          minScale: 1.0,
+          maxScale: 6.0,
+          boundaryMargin: const EdgeInsets.all(40),
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: effectiveAspectRatio,
+              child: LayoutBuilder(
+                builder: (context, imageConstraints) {
+                  return GestureDetector(
+                    onTapDown: (details) => _handleTapDown(details, imageConstraints),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -166,24 +212,32 @@ class _AnnotatedViewerState extends State<AnnotatedViewer> {
                         SmartArtworkImage(
                           artworkId: widget.artwork.id,
                           imageUrl: image.imageUrl,
+                          fallbackUrl: image.thumbnailUrl,
                           fit: BoxFit.contain,
                           cacheWidth: 1400,
                           placeholderTitle: widget.artwork.title,
                           placeholderArtist: widget.artwork.artistName,
+                          onAspectRatioResolved: (ratio) {
+                            if (!mounted) return;
+                            if (_resolvedAspectRatio == null ||
+                                (_resolvedAspectRatio! - ratio).abs() > 0.005) {
+                              setState(() => _resolvedAspectRatio = ratio);
+                            }
+                          },
                         ),
 
-                        // Composition Guides Overlay
+                        // Composition Guides Overlay (alineado al borde exacto de la obra)
                         if (_showComposition)
                           const CompositionOverlay(showThirds: true, showDiagonals: true),
 
-                        // Annotated Regions ROI Overlay
+                        // Annotated Regions ROI Overlay (coordenadas exactas sobre la obra)
                         if (_showAnnotations)
                           ...widget.regions.map((region) {
                             return Positioned(
-                              left: region.x * constraints.maxWidth,
-                              top: region.y * constraints.maxHeight,
-                              width: region.width * constraints.maxWidth,
-                              height: region.height * constraints.maxHeight,
+                              left: region.x * imageConstraints.maxWidth,
+                              top: region.y * imageConstraints.maxHeight,
+                              width: region.width * imageConstraints.maxWidth,
+                              height: region.height * imageConstraints.maxHeight,
                               child: Tooltip(
                                 message: '${region.label}\n${region.notes}',
                                 child: Container(
@@ -210,10 +264,12 @@ class _AnnotatedViewerState extends State<AnnotatedViewer> {
                           }),
                       ],
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
+          ),
+        ),
 
             // 2. Color Palette Bar (if active)
             if (_showPalette)
@@ -297,9 +353,7 @@ class _AnnotatedViewerState extends State<AnnotatedViewer> {
                 ),
               ),
             ),
-          ],
-        );
-      },
+      ],
     );
   }
 }
