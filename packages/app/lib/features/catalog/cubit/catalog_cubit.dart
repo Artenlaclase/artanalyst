@@ -1,13 +1,18 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:art_analyst_shared/shared.dart';
 import '../../../data/repositories/artwork_repository.dart';
+import '../../../data/services/open_museum_search_service.dart';
 import 'catalog_state.dart';
 
 class CatalogCubit extends Cubit<CatalogState> {
   final ArtworkRepository _repository;
+  final OpenMuseumSearchService _museumSearchService;
 
-  CatalogCubit({required ArtworkRepository repository})
-      : _repository = repository,
+  CatalogCubit({
+    required ArtworkRepository repository,
+    OpenMuseumSearchService? museumSearchService,
+  })  : _repository = repository,
+        _museumSearchService = museumSearchService ?? OpenMuseumSearchService(),
         super(const CatalogInitial());
 
   Future<void> loadCatalog() async {
@@ -24,14 +29,9 @@ class CatalogCubit extends Cubit<CatalogState> {
   void filterBySource(String? source) {
     if (state is CatalogLoaded) {
       final current = state as CatalogLoaded;
-      emit(CatalogLoaded(
-        artworks: current.artworks,
-        primaryImages: current.primaryImages,
+      emit(current.copyWith(
         filterSource: source,
-        filterSemaphore: current.filterSemaphore,
-        filterMovement: current.filterMovement,
-        filterArtist: current.filterArtist,
-        searchQuery: current.searchQuery,
+        clearFilterSource: source == null,
         visibleCount: 6,
       ));
     }
@@ -40,14 +40,9 @@ class CatalogCubit extends Cubit<CatalogState> {
   void filterBySemaphore(LicenseSemaphore? semaphore) {
     if (state is CatalogLoaded) {
       final current = state as CatalogLoaded;
-      emit(CatalogLoaded(
-        artworks: current.artworks,
-        primaryImages: current.primaryImages,
-        filterSource: current.filterSource,
+      emit(current.copyWith(
         filterSemaphore: semaphore,
-        filterMovement: current.filterMovement,
-        filterArtist: current.filterArtist,
-        searchQuery: current.searchQuery,
+        clearFilterSemaphore: semaphore == null,
         visibleCount: 6,
       ));
     }
@@ -56,14 +51,9 @@ class CatalogCubit extends Cubit<CatalogState> {
   void filterByMovement(String? movement) {
     if (state is CatalogLoaded) {
       final current = state as CatalogLoaded;
-      emit(CatalogLoaded(
-        artworks: current.artworks,
-        primaryImages: current.primaryImages,
-        filterSource: current.filterSource,
-        filterSemaphore: current.filterSemaphore,
+      emit(current.copyWith(
         filterMovement: movement,
-        filterArtist: current.filterArtist,
-        searchQuery: current.searchQuery,
+        clearFilterMovement: movement == null,
         visibleCount: 6,
       ));
     }
@@ -72,14 +62,9 @@ class CatalogCubit extends Cubit<CatalogState> {
   void filterByArtist(String? artist) {
     if (state is CatalogLoaded) {
       final current = state as CatalogLoaded;
-      emit(CatalogLoaded(
-        artworks: current.artworks,
-        primaryImages: current.primaryImages,
-        filterSource: current.filterSource,
-        filterSemaphore: current.filterSemaphore,
-        filterMovement: current.filterMovement,
+      emit(current.copyWith(
         filterArtist: artist,
-        searchQuery: current.searchQuery,
+        clearFilterArtist: artist == null,
         visibleCount: 6,
       ));
     }
@@ -88,13 +73,7 @@ class CatalogCubit extends Cubit<CatalogState> {
   void search(String query) {
     if (state is CatalogLoaded) {
       final current = state as CatalogLoaded;
-      emit(CatalogLoaded(
-        artworks: current.artworks,
-        primaryImages: current.primaryImages,
-        filterSource: current.filterSource,
-        filterSemaphore: current.filterSemaphore,
-        filterMovement: current.filterMovement,
-        filterArtist: current.filterArtist,
+      emit(current.copyWith(
         searchQuery: query,
         visibleCount: 6,
       ));
@@ -104,14 +83,7 @@ class CatalogCubit extends Cubit<CatalogState> {
   void loadMoreArtworks() {
     if (state is CatalogLoaded) {
       final current = state as CatalogLoaded;
-      emit(CatalogLoaded(
-        artworks: current.artworks,
-        primaryImages: current.primaryImages,
-        filterSource: current.filterSource,
-        filterSemaphore: current.filterSemaphore,
-        filterMovement: current.filterMovement,
-        filterArtist: current.filterArtist,
-        searchQuery: current.searchQuery,
+      emit(current.copyWith(
         visibleCount: current.visibleCount + 6,
       ));
     }
@@ -120,15 +92,112 @@ class CatalogCubit extends Cubit<CatalogState> {
   void resetFilters() {
     if (state is CatalogLoaded) {
       final current = state as CatalogLoaded;
-      emit(CatalogLoaded(
-        artworks: current.artworks,
-        primaryImages: current.primaryImages,
-        filterSource: null,
-        filterSemaphore: null,
-        filterMovement: null,
-        filterArtist: null,
+      emit(current.copyWith(
+        clearFilterSource: true,
+        clearFilterSemaphore: true,
+        clearFilterMovement: true,
+        clearFilterArtist: true,
         searchQuery: '',
         visibleCount: 6,
+      ));
+    }
+  }
+
+  // =========================================================================
+  // BÚSQUEDA EN VIVO EN MUSEOS ABIERTOS (DOMINIO PÚBLICO PRIMERO)
+  // =========================================================================
+
+  void setMuseumSearchMode(bool enabled) {
+    if (state is CatalogLoaded) {
+      final current = state as CatalogLoaded;
+      emit(current.copyWith(
+        isMuseumSearchMode: enabled,
+        clearRemoteSearchError: true,
+      ));
+    }
+  }
+
+  Future<void> setOnlyPublicDomainRemote(bool onlyPd) async {
+    if (state is! CatalogLoaded) return;
+    final current = state as CatalogLoaded;
+    emit(current.copyWith(onlyPublicDomainRemote: onlyPd));
+    if (current.lastRemoteQuery.trim().isNotEmpty) {
+      await searchOpenMuseums(current.lastRemoteQuery);
+    }
+  }
+
+  Future<void> setRemoteSourceFilter(String sourceFilter) async {
+    if (state is! CatalogLoaded) return;
+    final current = state as CatalogLoaded;
+    emit(current.copyWith(remoteSourceFilter: sourceFilter));
+    if (current.lastRemoteQuery.trim().isNotEmpty) {
+      await searchOpenMuseums(current.lastRemoteQuery);
+    }
+  }
+
+  Future<void> searchOpenMuseums(String query) async {
+    if (state is! CatalogLoaded) return;
+    final trimmed = query.trim();
+    final current = state as CatalogLoaded;
+
+    if (trimmed.isEmpty) {
+      emit(current.copyWith(
+        lastRemoteQuery: '',
+        remoteArtworks: const [],
+        remoteImages: const {},
+        remotePublicDomainCount: 0,
+        remoteCreativeCommonsCount: 0,
+        isSearchingRemote: false,
+        clearRemoteSearchError: true,
+      ));
+      return;
+    }
+
+    emit(current.copyWith(
+      isMuseumSearchMode: true,
+      isSearchingRemote: true,
+      lastRemoteQuery: trimmed,
+      clearRemoteSearchError: true,
+    ));
+
+    try {
+      final res = await _museumSearchService.search(
+        query: trimmed,
+        sourceFilter: current.remoteSourceFilter,
+        onlyPublicDomain: current.onlyPublicDomainRemote,
+      );
+
+      if (state is! CatalogLoaded) return;
+      final latest = state as CatalogLoaded;
+      emit(latest.copyWith(
+        isSearchingRemote: false,
+        remoteArtworks: res.artworks,
+        remoteImages: res.images,
+        remotePublicDomainCount: res.publicDomainCount,
+        remoteCreativeCommonsCount: res.creativeCommonsCount,
+        clearRemoteSearchError: true,
+      ));
+    } catch (e) {
+      if (state is! CatalogLoaded) return;
+      final latest = state as CatalogLoaded;
+      emit(latest.copyWith(
+        isSearchingRemote: false,
+        remoteSearchError: 'No se pudo consultar los museos abiertos en este momento. Verifica tu conexión e intenta nuevamente.',
+      ));
+    }
+  }
+
+  void clearRemoteSearch() {
+    if (state is CatalogLoaded) {
+      final current = state as CatalogLoaded;
+      emit(current.copyWith(
+        lastRemoteQuery: '',
+        remoteArtworks: const [],
+        remoteImages: const {},
+        remotePublicDomainCount: 0,
+        remoteCreativeCommonsCount: 0,
+        isSearchingRemote: false,
+        clearRemoteSearchError: true,
       ));
     }
   }

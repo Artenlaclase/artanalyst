@@ -5,6 +5,7 @@ import 'package:art_analyst_shared/shared.dart';
 import '../cubit/catalog_cubit.dart';
 import '../cubit/catalog_state.dart';
 import 'widgets/artwork_card.dart';
+import 'widgets/open_museum_explorer.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
 
 class CatalogView extends StatefulWidget {
@@ -130,6 +131,7 @@ class _CatalogViewState extends State<CatalogView> {
           }
 
           final loaded = state as CatalogLoaded;
+          final isMuseumMode = loaded.isMuseumSearchMode;
           final artworks = loaded.pagedArtworks;
           final totalMatching = loaded.totalMatchingCount;
 
@@ -139,29 +141,139 @@ class _CatalogViewState extends State<CatalogView> {
 
           return Column(
             children: [
-              // Barra de búsqueda compacta con botón de menú desplegable de filtros
+              // Selector compacto de fuente: Catálogo Curado vs. Museos Abiertos (En vivo)
               Container(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                color: Theme.of(context).cardColor,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          context.read<CatalogCubit>().setMuseumSearchMode(false);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: !isMuseumMode
+                                ? const Color(0xFF8B4513)
+                                : Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.45),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.collections_bookmark_rounded,
+                                size: 16,
+                                color: !isMuseumMode
+                                    ? Colors.white
+                                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.75),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Catálogo Curado (${loaded.artworks.length})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: !isMuseumMode
+                                        ? Colors.white
+                                        : Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          setState(() => _isFiltersExpanded = false);
+                          context.read<CatalogCubit>().setMuseumSearchMode(true);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: isMuseumMode
+                                ? const Color(0xFF2E7D32)
+                                : Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.45),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.museum_rounded,
+                                size: 16,
+                                color: isMuseumMode
+                                    ? Colors.white
+                                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.75),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Museos Abiertos (PD)',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: isMuseumMode
+                                        ? Colors.white
+                                        : Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Barra de búsqueda compacta (local con Filtros o en vivo con botón Buscar)
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 color: Theme.of(context).cardColor,
                 child: Row(
                   children: [
                     Expanded(
                       child: TextField(
                         controller: _searchController,
+                        textInputAction: TextInputAction.search,
                         style: const TextStyle(fontSize: 14.5),
                         decoration: InputDecoration(
-                          hintText: 'Buscar obra, artista o movimiento...',
+                          hintText: isMuseumMode
+                              ? 'Buscar en museos (ej. Sorolla, Pedro Lira, Caravaggio)...'
+                              : 'Buscar obra, artista o movimiento...',
                           hintStyle: TextStyle(
                             fontSize: 13.5,
                             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.55),
                           ),
-                          prefixIcon: const Icon(Icons.search, size: 20),
+                          prefixIcon: Icon(
+                            isMuseumMode ? Icons.public_rounded : Icons.search,
+                            size: 20,
+                          ),
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear, size: 18),
                                   onPressed: () {
                                     _searchController.clear();
-                                    context.read<CatalogCubit>().search('');
+                                    if (isMuseumMode) {
+                                      context.read<CatalogCubit>().clearRemoteSearch();
+                                    } else {
+                                      context.read<CatalogCubit>().search('');
+                                    }
                                     setState(() {});
                                   },
                                 )
@@ -176,69 +288,117 @@ class _CatalogViewState extends State<CatalogView> {
                           ),
                         ),
                         onChanged: (val) {
-                          context.read<CatalogCubit>().search(val);
+                          if (!isMuseumMode) {
+                            context.read<CatalogCubit>().search(val);
+                          }
                           setState(() {});
+                        },
+                        onSubmitted: (val) {
+                          if (isMuseumMode) {
+                            context.read<CatalogCubit>().searchOpenMuseums(val);
+                          }
                         },
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // Botón para desplegar / plegar menú de filtros
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        setState(() {
-                          _isFiltersExpanded = !_isFiltersExpanded;
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: _isFiltersExpanded || activeFilterCount > 0
-                              ? const Color(0xFF8B4513)
-                              : Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.5),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
+                    if (isMuseumMode)
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF2E7D32),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(Icons.search_rounded, size: 18),
+                        label: const Text('Buscar', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          context.read<CatalogCubit>().searchOpenMuseums(_searchController.text);
+                        },
+                      )
+                    else
+                      // Botón para desplegar / plegar menú de filtros (Catálogo Curado)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          setState(() {
+                            _isFiltersExpanded = !_isFiltersExpanded;
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
                             color: _isFiltersExpanded || activeFilterCount > 0
                                 ? const Color(0xFF8B4513)
-                                : Theme.of(context).dividerColor.withOpacity(0.4),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              _isFiltersExpanded ? Icons.tune_rounded : Icons.tune_outlined,
-                              size: 19,
+                                : Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.5),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
                               color: _isFiltersExpanded || activeFilterCount > 0
-                                  ? Colors.white
-                                  : Theme.of(context).colorScheme.onSurface,
+                                  ? const Color(0xFF8B4513)
+                                  : Theme.of(context).dividerColor.withOpacity(0.4),
                             ),
-                            const SizedBox(width: 5),
-                            Text(
-                              activeFilterCount > 0 ? 'Filtros ($activeFilterCount)' : 'Filtros',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _isFiltersExpanded ? Icons.tune_rounded : Icons.tune_outlined,
+                                size: 19,
                                 color: _isFiltersExpanded || activeFilterCount > 0
                                     ? Colors.white
                                     : Theme.of(context).colorScheme.onSurface,
                               ),
-                            ),
-                            const SizedBox(width: 3),
-                            Icon(
-                              _isFiltersExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                              size: 18,
-                              color: _isFiltersExpanded || activeFilterCount > 0
-                                  ? Colors.white
-                                  : Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ],
+                              const SizedBox(width: 5),
+                              Text(
+                                activeFilterCount > 0 ? 'Filtros ($activeFilterCount)' : 'Filtros',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: _isFiltersExpanded || activeFilterCount > 0
+                                      ? Colors.white
+                                      : Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              Icon(
+                                _isFiltersExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                size: 18,
+                                color: _isFiltersExpanded || activeFilterCount > 0
+                                    ? Colors.white
+                                    : Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
+
+              if (isMuseumMode)
+                Expanded(
+                  child: OpenMuseumExplorer(
+                    loaded: loaded,
+                    onSelectQuery: (query) {
+                      _searchController.text = query;
+                      setState(() {});
+                      context.read<CatalogCubit>().searchOpenMuseums(query);
+                    },
+                    onToggleOnlyPublicDomain: (onlyPd) {
+                      context.read<CatalogCubit>().setOnlyPublicDomainRemote(onlyPd);
+                    },
+                    onSelectSourceFilter: (source) {
+                      context.read<CatalogCubit>().setRemoteSourceFilter(source);
+                    },
+                    onOpenArtwork: (id) => context.go('/artwork/$id'),
+                    onClearSearch: () {
+                      _searchController.clear();
+                      context.read<CatalogCubit>().clearRemoteSearch();
+                      setState(() {});
+                    },
+                  ),
+                )
+              else ...[
 
               // MENÚ DESPLEGABLE DE FILTROS (ANIMADO)
               AnimatedSize(
@@ -573,14 +733,35 @@ class _CatalogViewState extends State<CatalogView> {
                                 style: TextStyle(fontSize: 13, color: Colors.grey),
                               ),
                               const SizedBox(height: 20),
-                              FilledButton.icon(
-                                icon: const Icon(Icons.refresh_rounded),
-                                label: const Text('Restablecer filtros y ver todo'),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  context.read<CatalogCubit>().resetFilters();
-                                  setState(() {});
-                                },
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  if (_searchController.text.trim().isNotEmpty)
+                                    FilledButton.icon(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: const Color(0xFF2E7D32),
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      icon: const Icon(Icons.museum_rounded),
+                                      label: Text('Buscar «${_searchController.text.trim()}» en Museos Abiertos'),
+                                      onPressed: () {
+                                        final q = _searchController.text.trim();
+                                        setState(() => _isFiltersExpanded = false);
+                                        context.read<CatalogCubit>().searchOpenMuseums(q);
+                                      },
+                                    ),
+                                  OutlinedButton.icon(
+                                    icon: const Icon(Icons.refresh_rounded),
+                                    label: const Text('Restablecer filtros y ver todo'),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      context.read<CatalogCubit>().resetFilters();
+                                      setState(() {});
+                                    },
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -657,6 +838,7 @@ class _CatalogViewState extends State<CatalogView> {
                         },
                       ),
               ),
+              ],
             ],
           );
         },

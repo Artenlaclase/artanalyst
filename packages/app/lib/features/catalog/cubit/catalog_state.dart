@@ -22,6 +22,18 @@ class CatalogLoaded extends CatalogState {
   final String searchQuery;
   final int visibleCount;
 
+  // --- Estado de búsqueda en vivo en Museos Abiertos ---
+  final bool isMuseumSearchMode;
+  final bool onlyPublicDomainRemote;
+  final String remoteSourceFilter; // 'all', 'wikimedia', 'vam'
+  final bool isSearchingRemote;
+  final String lastRemoteQuery;
+  final String? remoteSearchError;
+  final List<Artwork> remoteArtworks;
+  final Map<String, ArtworkImage> remoteImages;
+  final int remotePublicDomainCount;
+  final int remoteCreativeCommonsCount;
+
   const CatalogLoaded({
     required this.artworks,
     required this.primaryImages,
@@ -31,7 +43,80 @@ class CatalogLoaded extends CatalogState {
     this.filterArtist,
     this.searchQuery = '',
     this.visibleCount = 6,
+    this.isMuseumSearchMode = false,
+    this.onlyPublicDomainRemote = true,
+    this.remoteSourceFilter = 'all',
+    this.isSearchingRemote = false,
+    this.lastRemoteQuery = '',
+    this.remoteSearchError,
+    this.remoteArtworks = const [],
+    this.remoteImages = const {},
+    this.remotePublicDomainCount = 0,
+    this.remoteCreativeCommonsCount = 0,
   });
+
+  CatalogLoaded copyWith({
+    List<Artwork>? artworks,
+    Map<String, ArtworkImage>? primaryImages,
+    String? filterSource,
+    bool clearFilterSource = false,
+    LicenseSemaphore? filterSemaphore,
+    bool clearFilterSemaphore = false,
+    String? filterMovement,
+    bool clearFilterMovement = false,
+    String? filterArtist,
+    bool clearFilterArtist = false,
+    String? searchQuery,
+    int? visibleCount,
+    bool? isMuseumSearchMode,
+    bool? onlyPublicDomainRemote,
+    String? remoteSourceFilter,
+    bool? isSearchingRemote,
+    String? lastRemoteQuery,
+    String? remoteSearchError,
+    bool clearRemoteSearchError = false,
+    List<Artwork>? remoteArtworks,
+    Map<String, ArtworkImage>? remoteImages,
+    int? remotePublicDomainCount,
+    int? remoteCreativeCommonsCount,
+  }) {
+    return CatalogLoaded(
+      artworks: artworks ?? this.artworks,
+      primaryImages: primaryImages ?? this.primaryImages,
+      filterSource: clearFilterSource ? null : (filterSource ?? this.filterSource),
+      filterSemaphore: clearFilterSemaphore ? null : (filterSemaphore ?? this.filterSemaphore),
+      filterMovement: clearFilterMovement ? null : (filterMovement ?? this.filterMovement),
+      filterArtist: clearFilterArtist ? null : (filterArtist ?? this.filterArtist),
+      searchQuery: searchQuery ?? this.searchQuery,
+      visibleCount: visibleCount ?? this.visibleCount,
+      isMuseumSearchMode: isMuseumSearchMode ?? this.isMuseumSearchMode,
+      onlyPublicDomainRemote: onlyPublicDomainRemote ?? this.onlyPublicDomainRemote,
+      remoteSourceFilter: remoteSourceFilter ?? this.remoteSourceFilter,
+      isSearchingRemote: isSearchingRemote ?? this.isSearchingRemote,
+      lastRemoteQuery: lastRemoteQuery ?? this.lastRemoteQuery,
+      remoteSearchError: clearRemoteSearchError ? null : (remoteSearchError ?? this.remoteSearchError),
+      remoteArtworks: remoteArtworks ?? this.remoteArtworks,
+      remoteImages: remoteImages ?? this.remoteImages,
+      remotePublicDomainCount: remotePublicDomainCount ?? this.remotePublicDomainCount,
+      remoteCreativeCommonsCount: remoteCreativeCommonsCount ?? this.remoteCreativeCommonsCount,
+    );
+  }
+
+  /// Busca una obra por ID tanto en el catálogo local como en los resultados en vivo de museos.
+  Artwork? findArtworkById(String id) {
+    for (final a in artworks) {
+      if (a.id == id) return a;
+    }
+    for (final a in remoteArtworks) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  /// Obtiene la imagen de una obra (local o remota).
+  ArtworkImage? findImageById(String id) {
+    return primaryImages[id] ?? remoteImages[id];
+  }
 
   List<Artwork> get filteredArtworks {
     final isSearching = searchQuery.trim().isNotEmpty;

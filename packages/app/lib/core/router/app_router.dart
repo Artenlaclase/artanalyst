@@ -37,12 +37,9 @@ class AppRouter {
                 // Trigger load in AnalysisCubit
                 final catalogState = context.read<CatalogCubit>().state;
                 if (catalogState is CatalogLoaded) {
-                  final artwork = catalogState.artworks.cast<dynamic>().firstWhere(
-                        (a) => a.id == id,
-                        orElse: () => null,
-                      );
+                  final artwork = catalogState.findArtworkById(id);
                   if (artwork != null) {
-                    final image = catalogState.primaryImages[id];
+                    final image = catalogState.findImageById(id);
                     context.read<AnalysisCubit>().loadArtworkAnalysis(artwork, image);
                   }
                 }
