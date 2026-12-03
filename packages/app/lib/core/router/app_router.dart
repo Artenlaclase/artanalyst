@@ -9,6 +9,7 @@ import 'package:art_analyst_app/features/analysis/cubit/analysis_cubit.dart';
 import 'package:art_analyst_app/features/guide/views/license_guide_view.dart';
 import 'package:art_analyst_app/features/study/views/study_view.dart';
 import 'package:art_analyst_app/features/session/views/self_portraits_session_view.dart';
+import 'package:art_analyst_app/features/welcome/views/welcome_view.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -18,8 +19,12 @@ class AppRouter {
   static GoRouter createRouter() {
     return GoRouter(
       navigatorKey: _rootNavigatorKey,
-      initialLocation: '/catalog',
+      initialLocation: '/',
       routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const WelcomeView(),
+        ),
         ShellRoute(
           navigatorKey: _shellNavigatorKey,
           builder: (context, state, child) {
@@ -122,9 +127,16 @@ class ScaffoldWithNavigation extends StatelessWidget {
                   selectedIndex: selectedIndex,
                   onDestinationSelected: (index) => _onItemTapped(index, context),
                   labelType: NavigationRailLabelType.all,
-                  leading: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-                    child: AppLogo(size: 60),
+                  leading: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                    child: Tooltip(
+                      message: 'Volver a la pantalla de inicio',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(36),
+                        onTap: () => context.go('/'),
+                        child: const AppLogo(size: 60),
+                      ),
+                    ),
                   ),
                   trailing: const Expanded(
                     child: Align(

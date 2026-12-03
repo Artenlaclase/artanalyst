@@ -22,7 +22,14 @@ class CatalogView extends StatelessWidget {
         titleSpacing: isMobile ? 12 : 16,
         title: Row(
           children: [
-            AppLogo(size: isMobile ? 40 : 48),
+            Tooltip(
+              message: 'Volver a la pantalla de inicio',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: () => context.go('/'),
+                child: AppLogo(size: isMobile ? 40 : 48),
+              ),
+            ),
             SizedBox(width: isMobile ? 8 : 10),
             Expanded(
               child: isMobile
