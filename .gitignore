@@ -40,5 +40,7 @@ redis_data/
 # Vercel deployment cache
 .vercel/
 
-# Documentación interna
+# Documentación interna e informes locales
 ACTUALIZACIONES_Y_FUNCIONALIDADES.md
+informes/
+INFORME_CAMBIOS*.md
