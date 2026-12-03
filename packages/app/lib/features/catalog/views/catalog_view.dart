@@ -5,6 +5,7 @@ import 'package:art_analyst_shared/shared.dart';
 import '../cubit/catalog_cubit.dart';
 import '../cubit/catalog_state.dart';
 import 'widgets/artwork_card.dart';
+import 'package:art_analyst_app/core/widgets/app_logo.dart';
 
 class CatalogView extends StatefulWidget {
   const CatalogView({super.key});
@@ -31,7 +32,7 @@ class _CatalogViewState extends State<CatalogView> {
       appBar: AppBar(
         title: const Row(
           children: [
-            Icon(Icons.palette_rounded, color: Color(0xFF8B4513)),
+            AppLogo(size: 36),
             SizedBox(width: 10),
             Text('ArtAnalyst', style: TextStyle(fontWeight: FontWeight.bold)),
           ],

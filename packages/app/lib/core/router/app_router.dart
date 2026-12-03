@@ -9,6 +9,7 @@ import 'package:art_analyst_app/features/analysis/cubit/analysis_cubit.dart';
 import 'package:art_analyst_app/features/guide/views/license_guide_view.dart';
 import 'package:art_analyst_app/features/study/views/study_view.dart';
 import 'package:art_analyst_app/features/session/views/self_portraits_session_view.dart';
+import 'package:art_analyst_app/core/widgets/app_logo.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
@@ -125,8 +126,8 @@ class ScaffoldWithNavigation extends StatelessWidget {
                   onDestinationSelected: (index) => _onItemTapped(index, context),
                   labelType: NavigationRailLabelType.all,
                   leading: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Icon(Icons.palette_rounded, size: 32, color: Color(0xFF8B4513)),
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: AppLogo(size: 46),
                   ),
                   destinations: const [
                     NavigationRailDestination(
