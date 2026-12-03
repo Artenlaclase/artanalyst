@@ -536,12 +536,15 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(Icons.psychology_rounded, color: Color(0xFF8B4513), size: 24),
                       SizedBox(width: 8),
-                      Text(
-                        'Ruta Metodológica de Análisis (Bloom + Panofsky + Wölfflin)',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      Expanded(
+                        child: Text(
+                          'Ruta Metodológica de Análisis (Bloom + Panofsky + Wölfflin)',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, height: 1.25),
+                        ),
                       ),
                     ],
                   ),
@@ -846,12 +849,15 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.palette_rounded, color: Colors.amberAccent, size: 28),
                   SizedBox(width: 10),
-                  Text(
-                    'Taller de Creación: "Mi Autorretrato Intencionado"',
-                    style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: Text(
+                      'Taller de Creación: "Mi Autorretrato Intencionado"',
+                      style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold, height: 1.25),
+                    ),
                   ),
                 ],
               ),

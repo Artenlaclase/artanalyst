@@ -259,15 +259,18 @@ class _PanofskyStepperState extends State<PanofskyStepper> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(Icons.school_rounded, size: 18, color: isDark ? Colors.greenAccent.shade200 : const Color(0xFF2E7D32)),
                               const SizedBox(width: 8),
-                              Text(
-                                'Respuesta Modelo (Curada por el equipo pedagógico):',
-                                style: TextStyle(
-                                  color: isDark ? Colors.greenAccent.shade200 : const Color(0xFF2E7D32),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                              Expanded(
+                                child: Text(
+                                  'Respuesta Modelo (Curada por el equipo pedagógico):',
+                                  style: TextStyle(
+                                    color: isDark ? Colors.greenAccent.shade200 : const Color(0xFF2E7D32),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
                             ],

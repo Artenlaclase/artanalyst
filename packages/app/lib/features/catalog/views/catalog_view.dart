@@ -269,15 +269,20 @@ class _CatalogViewState extends State<CatalogView> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Row(
-                                  children: [
-                                    Icon(Icons.filter_list_rounded, size: 18, color: Color(0xFF8B4513)),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      'Filtros por Movimiento y Artista',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                    ),
-                                  ],
+                                const Expanded(
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.filter_list_rounded, size: 18, color: Color(0xFF8B4513)),
+                                      SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Filtros por Movimiento y Artista',
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                                 if (activeFilterCount > 0 || loaded.searchQuery.isNotEmpty)
                                   InkWell(
@@ -524,12 +529,14 @@ class _CatalogViewState extends State<CatalogView> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Mostrando ${artworks.length} de $totalMatching obras maestras',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.65),
+                    Expanded(
+                      child: Text(
+                        'Mostrando ${artworks.length} de $totalMatching obras maestras',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.65),
+                        ),
                       ),
                     ),
                   ],

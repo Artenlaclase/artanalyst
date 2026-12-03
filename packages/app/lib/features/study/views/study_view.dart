@@ -1106,15 +1106,19 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.psychology_rounded, size: 30, color: Color(0xFFD84315)),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Autoevaluación de Conceptos Clave',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : const Color(0xFF5D2E0C),
+                      const Icon(Icons.psychology_rounded, size: 28, color: Color(0xFFD84315)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Autoevaluación de Conceptos Clave',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                            height: 1.25,
+                            color: isDark ? Colors.white : const Color(0xFF5D2E0C),
+                          ),
                         ),
                       ),
                     ],
@@ -1513,15 +1517,19 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.table_chart_rounded, color: isDark ? const Color(0xFFFFCC80) : const Color(0xFF8B4513), size: 26),
-                const SizedBox(width: 12),
-                Text(
-                  'Cuadro Sinóptico Integrado de Erwin Panofsky',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Cuadro Sinóptico Integrado de Erwin Panofsky',
+                    style: TextStyle(
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.bold,
+                      height: 1.25,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
                   ),
                 ),
               ],
