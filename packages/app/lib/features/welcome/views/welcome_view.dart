@@ -48,54 +48,60 @@ class WelcomeView extends StatelessWidget {
             ),
           ),
 
-          // 2. Retrato de Van Gogh integrado en la esquina superior derecha
+          // 2. Retrato de Van Gogh integrado en la esquina superior derecha (sin bordes ni líneas)
           Positioned(
             top: 0,
             right: 0,
-            child: SizedBox(
-              width: isWide ? (size.width * 0.46).clamp(360.0, 620.0) : size.width * 0.78,
-              height: isWide ? 470 : 370,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _LocalArtImage(
-                    assetPath: 'assets/images/van_gogh.jpg',
-                    fit: BoxFit.cover,
-                    alignment: const Alignment(0.15, -0.35),
-                  ),
-                  // Difuminado izquierdo para lectura nítida del titular
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        stops: const [0.0, 0.32, 0.72, 1.0],
-                        colors: [
-                          _bgDark,
-                          _bgDark.withOpacity(0.86),
-                          _bgDark.withOpacity(0.18),
-                          Colors.transparent,
-                        ],
+            child: ClipRect(
+              child: SizedBox(
+                width: isWide ? (size.width * 0.48).clamp(380.0, 640.0) : size.width,
+                height: isWide ? 470 : 370,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(left: isWide ? 40 : size.width * 0.24),
+                      child: const _LocalArtImage(
+                        assetPath: 'assets/images/van_gogh.jpg',
+                        fit: BoxFit.cover,
+                        alignment: Alignment(0.18, -0.35),
                       ),
                     ),
-                  ),
-                  // Difuminado inferior hacia el cuerpo de tarjetas
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        stops: const [0.0, 0.34, 0.7, 1.0],
-                        colors: [
-                          _bgDark,
-                          _bgDark.withOpacity(0.82),
-                          Colors.transparent,
-                          _bgDark.withOpacity(0.3),
-                        ],
+                    // Difuminado izquierdo continuo (elimina cualquier línea vertical de borde)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          stops: const [0.0, 0.28, 0.52, 0.80, 1.0],
+                          colors: [
+                            _bgDark,
+                            _bgDark,
+                            _bgDark.withOpacity(0.75),
+                            _bgDark.withOpacity(0.15),
+                            Colors.transparent,
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    // Difuminado superior e inferior (elimina cualquier línea blanca arriba)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.0, 0.14, 0.62, 1.0],
+                          colors: [
+                            _bgDark,
+                            Colors.transparent,
+                            _bgDark.withOpacity(0.18),
+                            _bgDark,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -105,7 +111,7 @@ class WelcomeView extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            height: 110,
+            height: 82,
             child: IgnorePointer(
               child: CustomPaint(
                 painter: _BottomWavesPainter(),
@@ -123,7 +129,7 @@ class WelcomeView extends StatelessWidget {
                     isWide ? 36 : 20,
                     isWide ? 24 : 14,
                     isWide ? 36 : 20,
-                    36,
+                    72,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +137,7 @@ class WelcomeView extends StatelessWidget {
                       // Cabecera de marca: Logo + Analiza / ArtenlaClase
                       _buildBrandHeader(context),
 
-                      SizedBox(height: isWide ? 42 : 34),
+                      SizedBox(height: isWide ? 42 : 26),
 
                       // Bloque Hero + Tarjetas (en escritorio 2 columnas, en móvil vertical fiel al diseño)
                       if (isWide)
@@ -158,13 +164,13 @@ class WelcomeView extends StatelessWidget {
                         )
                       else ...[
                         _buildHeroCopy(isWide: false),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 20),
                         _buildFeatureCards(context),
-                        const SizedBox(height: 26),
+                        const SizedBox(height: 20),
                         _buildPrimaryCta(context, fullWidth: true),
                       ],
 
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 18),
 
                       // Indicador visual sutil en la base
                       Row(
