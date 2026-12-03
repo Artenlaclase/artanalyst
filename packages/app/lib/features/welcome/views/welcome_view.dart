@@ -169,20 +169,6 @@ class WelcomeView extends StatelessWidget {
                         const SizedBox(height: 20),
                         _buildPrimaryCta(context, fullWidth: true),
                       ],
-
-                      const SizedBox(height: 18),
-
-                      // Indicador visual sutil en la base
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _buildDot(active: true),
-                          const SizedBox(width: 8),
-                          _buildDot(active: false),
-                          const SizedBox(width: 8),
-                          _buildDot(active: false),
-                        ],
-                      ),
                     ],
                   ),
                 ),
@@ -413,17 +399,6 @@ class WelcomeView extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildDot({required bool active}) {
-    return Container(
-      width: active ? 9 : 8,
-      height: active ? 9 : 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: active ? _accentLight : Colors.white.withOpacity(0.28),
-      ),
     );
   }
 }
