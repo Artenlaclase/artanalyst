@@ -192,7 +192,7 @@ class ScaffoldWithNavigation extends StatelessWidget {
               ),
               NavigationDestination(
                 icon: Icon(Icons.policy_outlined),
-                label: 'Semáforo Legal',
+                label: 'Semáforo',
               ),
             ],
           ),
