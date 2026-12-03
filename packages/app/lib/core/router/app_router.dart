@@ -10,6 +10,7 @@ import 'package:art_analyst_app/features/guide/views/license_guide_view.dart';
 import 'package:art_analyst_app/features/study/views/study_view.dart';
 import 'package:art_analyst_app/features/session/views/self_portraits_session_view.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
+import 'package:art_analyst_app/core/utils/url_helper.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
@@ -128,6 +129,29 @@ class ScaffoldWithNavigation extends StatelessWidget {
                   leading: const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12, horizontal: 6),
                     child: AppLogo(size: 60),
+                  ),
+                  trailing: Expanded(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 16, left: 6, right: 6),
+                        child: Tooltip(
+                          message: 'Visitar www.artenlaclase.cl',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => openExternalUrl(
+                              context,
+                              'https://www.artenlaclase.cl',
+                              title: 'www.artenlaclase.cl',
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                              child: ArtenlaclaseLogo(width: 82),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   destinations: const [
                     NavigationRailDestination(
