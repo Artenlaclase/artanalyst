@@ -30,9 +30,10 @@ class _CatalogViewState extends State<CatalogView> {
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 64,
         title: const Row(
           children: [
-            AppLogo(size: 36),
+            AppLogo(size: 48),
             SizedBox(width: 10),
             Text('ArtAnalyst', style: TextStyle(fontWeight: FontWeight.bold)),
           ],

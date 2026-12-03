@@ -126,8 +126,8 @@ class ScaffoldWithNavigation extends StatelessWidget {
                   onDestinationSelected: (index) => _onItemTapped(index, context),
                   labelType: NavigationRailLabelType.all,
                   leading: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: AppLogo(size: 46),
+                    padding: EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                    child: AppLogo(size: 60),
                   ),
                   destinations: const [
                     NavigationRailDestination(
