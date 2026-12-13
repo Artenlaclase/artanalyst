@@ -3,9 +3,7 @@ import 'package:art_analyst_app/data/services/open_museum_search_service.dart';
 import '../../cubit/catalog_state.dart';
 import 'artwork_card.dart';
 
-/// Explorador curado de Museos Abiertos (Wikimedia Commons + V&A Londres)
-/// sin buscador libre ni filtros complejos: muestra únicamente opciones visibles
-/// y clicables de artistas y temas garantizados en Dominio Público (Semáforo Verde).
+/// Explorador de reproducciones con licencia acreditada en Wikimedia Commons.
 class OpenMuseumExplorer extends StatefulWidget {
   final CatalogLoaded loaded;
   final ValueChanged<String> onSelectQuery;
@@ -41,6 +39,15 @@ class _OpenMuseumExplorerState extends State<OpenMuseumExplorer> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 12),
+          child: Text(
+            'Fuente activa: Wikimedia Commons (CC0/PDM acreditado). '
+            'Consulta directa al V&A suspendida mientras se verifican sus permisos.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12),
+          ),
+        ),
         // 1. Resumen compacto cuando ya hay una selección activa con obras
         if (hasQuery && hasResults)
           Padding(
@@ -155,7 +162,7 @@ class _OpenMuseumExplorerState extends State<OpenMuseumExplorer> {
                 const Icon(Icons.museum_outlined, size: 34, color: Color(0xFF8B4513)),
                 const SizedBox(height: 8),
                 Text(
-                  'No se encontraron imágenes disponibles para «${_displayQueryLabel(loaded.lastRemoteQuery)}» en este momento.',
+                  'No se encontraron imágenes con licencia acreditada para «${_displayQueryLabel(loaded.lastRemoteQuery)}» en este momento.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                 ),

@@ -17,8 +17,7 @@ class OpenMuseumSearchResult {
   });
 }
 
-/// Categoría pedagógica de artistas garantizados en Dominio Público
-/// que estudiantes y docentes pueden buscar en museos abiertos.
+/// Categoría pedagógica de artistas para buscar reproducciones con licencia acreditada.
 class PublicDomainArtistCategory {
   final String movement;
   final String period;
@@ -31,17 +30,16 @@ class PublicDomainArtistCategory {
   });
 }
 
-/// Servicio cliente para consultar APIs abiertas de museos compatibles con Flutter Web (CORS `*`):
-/// 1) Wikimedia Commons (reproducciones de museos globales: Prado, Met, Uffizi, Orsay, NGA, MNBA, etc.)
-/// 2) Victoria & Albert Museum (V&A Londres, API v2 + IIIF)
-///
-/// Regla ética y legal:
-/// - Prioriza siempre obras en **Dominio Público / CC0 (Semáforo Verde)** primero.
-/// - Permite opcionalmente incluir **Creative Commons con Atribución (Semáforo Amarillo)** con cita TASL.
-/// - Descarta estrictamente imágenes sin licencia libre verificada o con derechos reservados.
+/// Búsqueda de reproducciones acreditadas de Wikimedia Commons.
+/// La consulta directa al V&A permanece suspendida hasta verificar sus permisos.
+/// El semáforo se obtiene exclusivamente de LicenseEvaluator.
 class OpenMuseumSearchService {
-  /// Guía curada de artistas fallecidos hace >70 años cuyas obras se encuentran
-  /// en Dominio Público en museos abiertos.
+  final Future<http.Response> Function(Uri) _get;
+
+  OpenMuseumSearchService({Future<http.Response> Function(Uri)? get})
+      : _get = get ?? ((uri) => http.get(uri));
+
+  /// Sugerencias de artistas; la antigüedad no acredita la reproducción.
   static const List<PublicDomainArtistCategory> artistDiscoveryGuide = [
     PublicDomainArtistCategory(
       movement: 'Arte Chileno y Latinoamericano',
@@ -152,9 +150,9 @@ class OpenMuseumSearchService {
   };
 
   /// Ejecuta búsqueda en vivo en museos abiertos.
-  /// [sourceFilter]: `'all'`, `'wikimedia'` o `'vam'`.
+  /// [sourceFilter]: `'all'` o `'wikimedia'`. `'vam'` no consulta la red mientras esté suspendido.
   /// [onlyPublicDomain]: si es `true` (por defecto), solo devuelve obras Verde (PD / CC0).
-  /// Si es `false`, devuelve **Verde (Dominio Público) primero** y luego **Amarillo (CC BY / CC BY-SA)**.
+  /// El motor canónico admite solo CC0/PDM acreditado para agregadores, incluso si es false.
   Future<OpenMuseumSearchResult> search({
     required String query,
     String sourceFilter = 'all',
@@ -176,16 +174,9 @@ class OpenMuseumSearchService {
       futures.add(_searchWikimediaCommons(
         trimmed,
         onlyPublicDomain: onlyPublicDomain,
-        limit: sourceFilter == 'all' ? 14 : limit,
+        limit: limit,
       ));
     }
-    if (sourceFilter == 'all' || sourceFilter == 'vam') {
-      futures.add(_searchVictoriaAndAlbert(
-        trimmed,
-        limit: sourceFilter == 'all' ? 6 : limit,
-      ));
-    }
-
     final chunks = await Future.wait(futures);
     final combined = chunks.expand((e) => e).toList();
 
@@ -252,7 +243,7 @@ class OpenMuseumSearchService {
         'origin': '*',
       });
 
-      final response = await http.get(uri).timeout(const Duration(seconds: 10));
+      final response = await _get(uri).timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) return [];
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -289,12 +280,6 @@ class OpenMuseumSearchService {
         final licenseUri = ext['LicenseUrl']?['value']?.toString() ?? '';
         final usageTerms = _stripHtml(ext['UsageTerms']?['value']?.toString() ?? '');
 
-        final parsedLicense = _classifyWikimediaLicense(licenseShort, usageTerms);
-        if (parsedLicense == null) continue; // descartar no libres / desconocidas
-        if (onlyPublicDomain && parsedLicense.semaphore != LicenseSemaphore.green) {
-          continue;
-        }
-
         final cleanedFromFile = _parseTitleAndArtistFromFilename(rawFileTitle);
         final metaObjectName = _stripHtml(ext['ObjectName']?['value']?.toString() ?? '');
         final metaArtist = _stripHtml(ext['Artist']?['value']?.toString() ?? '');
@@ -307,10 +292,21 @@ class OpenMuseumSearchService {
         final officialUrl = info['descriptionurl']?.toString() ??
             'https://commons.wikimedia.org/wiki/File:${Uri.encodeComponent(rawFileTitle)}';
 
+        final evaluation = _evaluateWikimediaMetadata(
+          ext: ext,
+          licenseShort: licenseShort,
+          usageTerms: usageTerms,
+          licenseUri: licenseUri,
+          title: title,
+          artist: artist,
+          officialUrl: officialUrl,
+        );
+        if (!evaluation.canDisplayImage ||
+            (onlyPublicDomain && evaluation.semaphore != LicenseSemaphore.green)) {
+          continue;
+        }
         final artworkId = 'live-wiki-$pageId';
-        final licenseLabel = parsedLicense.semaphore == LicenseSemaphore.green
-            ? 'Dominio Público / CC0 (Wikimedia Commons)'
-            : '$licenseShort (Wikimedia Commons)';
+        final licenseLabel = '${evaluation.licenseType.name} (Wikimedia Commons)';
 
         final artwork = Artwork(
           id: artworkId,
@@ -328,25 +324,21 @@ class OpenMuseumSearchService {
           department: 'Museo Abierto',
         );
 
-        final attribution = '"$title" por $artist'
-            '${metaDate.isNotEmpty ? " ($metaDate)" : ""}. '
-            '${metaCredit.isNotEmpty ? "${_truncate(metaCredit, 90)}. " : ""}'
-            '$licenseLabel.';
+        final attribution = [
+          if (evaluation.attributionText != null) evaluation.attributionText!,
+          if (metaCredit.isNotEmpty) 'Crédito de la fuente: $metaCredit',
+        ].join(' ');
 
         final image = ArtworkImage(
           id: 'img-wiki-$pageId',
           artworkId: artworkId,
           imageUrl: thumbUrl,
           thumbnailUrl: thumbUrl,
-          licenseType: parsedLicense.type,
-          licenseUri: licenseUri.isNotEmpty
-              ? licenseUri
-              : (parsedLicense.semaphore == LicenseSemaphore.green
-                  ? 'https://creativecommons.org/publicdomain/mark/1.0/'
-                  : 'https://creativecommons.org/licenses/by-sa/4.0/'),
+          licenseType: evaluation.licenseType,
+          licenseUri: evaluation.licenseType.uri,
           attributionText: attribution,
-          isWorldwide: true,
-          semaphoreColor: parsedLicense.semaphore,
+          isWorldwide: evaluation.isWorldwide,
+          semaphoreColor: evaluation.semaphore,
           width: width,
           height: height,
         );
@@ -361,117 +353,61 @@ class OpenMuseumSearchService {
     }
   }
 
-  /// Consulta la API abierta del Victoria & Albert Museum (Londres) con imágenes IIIF y CORS `*`.
-  Future<List<_RemoteItem>> _searchVictoriaAndAlbert(
-    String query, {
-    required int limit,
-  }) async {
-    try {
-      final uri = Uri.https('api.vam.ac.uk', '/v2/objects/search', {
-        'q': query,
-        'images_exist': '1',
-        'page_size': limit.toString(),
-      });
-
-      final response = await http.get(uri).timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) return [];
-
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final records = data['records'] as List<dynamic>?;
-      if (records == null || records.isEmpty) return [];
-
-      final results = <_RemoteItem>[];
-
-      for (final rec in records) {
-        final map = rec as Map<String, dynamic>;
-        final sysId = map['systemNumber']?.toString();
-        final imageId = map['_primaryImageId']?.toString();
-        if (sysId == null || imageId == null || imageId.isEmpty) continue;
-
-        final rawTitle = (map['_primaryTitle']?.toString() ?? '').trim();
-        final objectType = (map['objectType']?.toString() ?? 'Obra de arte').trim();
-        final title = rawTitle.isNotEmpty ? rawTitle : objectType;
-
-        final maker = (map['_primaryMaker']?['name']?.toString() ?? '').trim();
-        final artist = maker.isNotEmpty ? maker : 'Artista de colección V&A';
-        final dateDisplay = (map['_primaryDate']?.toString() ?? '').trim();
-
-        // Filtrar obras claramente contemporáneas (siglo XX tardío/XXI) por precaución de dominio público
-        if (_looksModernCopyrighted(dateDisplay)) continue;
-
-        final imageUrl = 'https://framemark.vam.ac.uk/collections/$imageId/full/!960,960/0/default.jpg';
-        final thumbUrl = 'https://framemark.vam.ac.uk/collections/$imageId/full/!600,600/0/default.jpg';
-        final artworkId = 'live-vam-$sysId';
-
-        final artwork = Artwork(
-          id: artworkId,
-          externalId: sysId,
-          source: 'v&a',
-          title: title,
-          artistName: artist,
-          dateDisplay: dateDisplay.isNotEmpty ? dateDisplay : 'Colección histórica',
-          medium: objectType,
-          description: 'Obra de la colección digital abierta del Victoria and Albert Museum (Londres). Disponible para estudio educativo y análisis formal.',
-          officialUrl: 'https://collections.vam.ac.uk/item/$sysId/',
-          department: 'V&A Londres',
-        );
-
-        final image = ArtworkImage(
-          id: 'img-vam-$sysId',
-          artworkId: artworkId,
-          imageUrl: imageUrl,
-          thumbnailUrl: thumbUrl,
-          licenseType: LicenseType.publicDomainMark,
-          licenseUri: 'https://www.vam.ac.uk/info/va-websites-terms-conditions',
-          attributionText: '"$title" por $artist${dateDisplay.isNotEmpty ? " ($dateDisplay)" : ""}. Victoria and Albert Museum, Londres (Acceso Abierto Educativo).',
-          isWorldwide: true,
-          semaphoreColor: LicenseSemaphore.green,
-        );
-
-        results.add(_RemoteItem(artwork: artwork, image: image));
-      }
-
-      return results;
-    } catch (_) {
-      return [];
+  /// Traduce etiquetas exactas de la API, sin inferir derechos por antigüedad.
+  String _normalizeWikimediaLabel(String value) {
+    switch (value.trim().toLowerCase()) {
+      case 'cc-zero':
+      case 'creative commons cc0 license':
+      case 'creative commons zero':
+      case 'creative commons zero, public domain dedication':
+        return 'CC0';
+      default:
+        return value.trim();
     }
   }
 
-  /// Clasifica licencias de Wikimedia con rigor:
-  /// - Verde: `Public domain`, `CC0`, `PDM` (descartando `pd-us` territorial ambiguo)
-  /// - Amarillo: `CC BY`, `CC BY-SA`
-  /// - Null (descartada): cualquier licencia restrictiva, fair use o desconocida
-  _ClassifiedLicense? _classifyWikimediaLicense(String shortName, String usageTerms) {
-    final s = shortName.toLowerCase().trim();
-    final u = usageTerms.toLowerCase().trim();
+  LicenseEvaluationResult _evaluateWikimediaMetadata({
+    required Map<String, dynamic> ext,
+    required String licenseShort,
+    required String usageTerms,
+    required String licenseUri,
+    required String title,
+    required String artist,
+    required String officialUrl,
+  }) {
+    String metadata(String key) =>
+        _stripHtml(ext[key]?['value']?.toString() ?? '');
 
-    if (s.contains('pd-us') || u.contains('public domain in the united states only')) {
-      return null;
-    }
-    if (s == 'cc0' || s.contains('cc0') || u.contains('cc0')) {
-      return const _ClassifiedLicense(LicenseType.cc0, LicenseSemaphore.green);
-    }
-    if (s.contains('public domain') || s == 'pd' || u.contains('public domain')) {
-      return const _ClassifiedLicense(LicenseType.publicDomainMark, LicenseSemaphore.green);
-    }
-    if (s.contains('cc by-sa')) {
-      return const _ClassifiedLicense(LicenseType.ccBySa, LicenseSemaphore.yellow);
-    }
-    if (s.contains('cc by') && !s.contains('nc') && !s.contains('nd')) {
-      return const _ClassifiedLicense(LicenseType.ccBy, LicenseSemaphore.yellow);
-    }
-    return null;
-  }
-
-  bool _looksModernCopyrighted(String dateDisplay) {
-    final matches = RegExp(r'(19\d{2}|20\d{2})').allMatches(dateDisplay);
-    for (final m in matches) {
-      final year = int.tryParse(m.group(0)!);
-      if (year != null && year > 1928) {
-        return true;
-      }
-    }
-    return false;
+    final labels = [licenseShort, usageTerms, metadata('License')]
+        .map(_normalizeWikimediaLabel)
+        .where((value) => value.isNotEmpty)
+        .toList();
+    final uriType = LicenseType.fromUri(licenseUri);
+    final copyrighted = metadata('Copyrighted').toLowerCase();
+    final attributionRequired = metadata('AttributionRequired').toLowerCase();
+    final restrictions = metadata('Restrictions');
+    // Una URI PDM universal es una declaración de alcance mundial, no una
+    // garantía jurídica. Exigimos además Copyrighted=false para PDM.
+    final worldwide = uriType == LicenseType.publicDomainMark
+        ? copyrighted == 'false'
+        : null;
+    final conflicting = labels.any(
+      (label) => LicenseType.fromCode(label) != uriType,
+    );
+    return LicenseEvaluator.evaluate(
+      source: 'wikimedia',
+      rawLicenseUri: licenseUri,
+      rawLicenseText: labels.isEmpty ? null : labels.first,
+      isWorldwideFlag: conflicting || restrictions.isNotEmpty ||
+              (copyrighted.isNotEmpty && copyrighted != 'false') ||
+              (attributionRequired.isNotEmpty && attributionRequired != 'false')
+          ? false
+          : worldwide,
+      title: title,
+      artistName: artist,
+      institution: 'Wikimedia Commons',
+      officialSourceUrl: officialUrl,
+    );
   }
 
   String _stripHtml(String input) {
@@ -538,13 +474,6 @@ class _RemoteItem {
   final ArtworkImage image;
 
   const _RemoteItem({required this.artwork, required this.image});
-}
-
-class _ClassifiedLicense {
-  final LicenseType type;
-  final LicenseSemaphore semaphore;
-
-  const _ClassifiedLicense(this.type, this.semaphore);
 }
 
 class _ParsedFile {
