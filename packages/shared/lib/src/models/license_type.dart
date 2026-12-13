@@ -11,7 +11,7 @@ enum LicenseSemaphore {
 
   /// Derechos reservados o reproducción con copyright.
   /// No se muestra la imagen en la app; enlace a la fuente oficial.
-  red('R', 'Derechos Reservados', 'Solo consulta en fuente oficial');
+  red('R', 'Uso restringido o no verificado', 'Solo consulta en fuente oficial');
 
   final String code;
   final String label;
@@ -77,6 +77,46 @@ enum LicenseType {
     requiresAttribution: true,
     requiresShareAlike: true,
   ),
+  ccByNc(
+    code: 'CC_BY_NC',
+    name: 'Creative Commons CC BY-NC 4.0',
+    uri: 'https://creativecommons.org/licenses/by-nc/4.0/',
+    semaphore: LicenseSemaphore.red,
+    allowsCommercialUse: false,
+    allowsDerivatives: true,
+    requiresAttribution: true,
+    requiresShareAlike: false,
+  ),
+  ccByNd(
+    code: 'CC_BY_ND',
+    name: 'Creative Commons CC BY-ND 4.0',
+    uri: 'https://creativecommons.org/licenses/by-nd/4.0/',
+    semaphore: LicenseSemaphore.red,
+    allowsCommercialUse: true,
+    allowsDerivatives: false,
+    requiresAttribution: true,
+    requiresShareAlike: false,
+  ),
+  ccByNcSa(
+    code: 'CC_BY_NC_SA',
+    name: 'Creative Commons CC BY-NC-SA 4.0',
+    uri: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+    semaphore: LicenseSemaphore.red,
+    allowsCommercialUse: false,
+    allowsDerivatives: true,
+    requiresAttribution: true,
+    requiresShareAlike: true,
+  ),
+  ccByNcNd(
+    code: 'CC_BY_NC_ND',
+    name: 'Creative Commons CC BY-NC-ND 4.0',
+    uri: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+    semaphore: LicenseSemaphore.red,
+    allowsCommercialUse: false,
+    allowsDerivatives: false,
+    requiresAttribution: true,
+    requiresShareAlike: false,
+  ),
   copyright(
     code: 'COPYRIGHT',
     name: 'Todos los derechos reservados',
@@ -118,24 +158,54 @@ enum LicenseType {
     required this.requiresShareAlike,
   });
 
+  /// Recognizes complete codes and explicit aliases, never substrings.
   static LicenseType fromCode(String? code) {
-    if (code == null) return LicenseType.unknown;
-    final normalized = code.trim().toUpperCase();
+    final normalized = (code ?? '').trim().toUpperCase()
+        .replaceAll(RegExp(r'[\s_-]+'), '_');
     for (final type in LicenseType.values) {
       if (type.code == normalized) return type;
     }
-    if (normalized.contains('CC0') || normalized.contains('ZERO')) {
-      return LicenseType.cc0;
+    switch (normalized) {
+      case 'CC0_1.0':
+      case 'CC0_1.0_UNIVERSAL':
+      case 'OPEN_CONTENT_PROGRAM_(CC0)':
+        return LicenseType.cc0;
+      case 'PDM':
+      case 'PUBLIC_DOMAIN':
+      case 'PUBLIC_DOMAIN_MARK':
+      case 'PUBLIC_DOMAIN_MARK_1.0':
+        return LicenseType.publicDomainMark;
+      case 'ALL_RIGHTS_RESERVED':
+      case 'DERECHOS_RESERVADOS':
+      case 'TOUS_DROITS_RÉSERVÉS':
+        return LicenseType.copyright;
+      default:
+        // Only the version represented by the current model is recognized.
+        if (normalized.endsWith('_4.0')) {
+          final base = normalized.substring(0, normalized.length - 4);
+          for (final type in LicenseType.values) {
+            if (type.code.startsWith('CC_BY') && type.code == base) return type;
+          }
+        }
+        return LicenseType.unknown;
     }
-    if (normalized.contains('PUBLIC DOMAIN') || normalized == 'PDM') {
-      return LicenseType.publicDomainMark;
+  }
+
+  /// Accepts only exact canonical Creative Commons URLs (HTTP/HTTPS).
+  /// Other versions and jurisdiction-specific licenses require review.
+  static LicenseType fromUri(String? value) {
+    final uri = Uri.tryParse((value ?? '').trim());
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host != 'creativecommons.org' ||
+        uri.userInfo.isNotEmpty || uri.hasPort ||
+        uri.hasQuery || uri.hasFragment) {
+      return LicenseType.unknown;
     }
-    if (normalized.contains('CC-BY-SA') || normalized.contains('CC_BY_SA')) {
-      return LicenseType.ccBySa;
+    final path = uri.path.endsWith('/') ? uri.path : '${uri.path}/';
+    for (final type in LicenseType.values) {
+      if (type.uri.isNotEmpty && Uri.parse(type.uri).path == path) return type;
     }
-    if (normalized.contains('CC-BY') || normalized.contains('CC_BY')) {
-      return LicenseType.ccBy;
-    }
-    return LicenseType.copyright;
+    return LicenseType.unknown;
   }
 }

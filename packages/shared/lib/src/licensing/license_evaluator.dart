@@ -34,261 +34,113 @@ class LicenseEvaluationResult {
   }
 }
 
-/// The core legal rules engine of ArtAnalyst.
-/// Evaluates rights of the digital reproduction (not just artwork antiquity).
+/// Evaluates the rights metadata of a digital reproduction.
+/// The semaphore is an internal publication policy, not a legal certificate.
 class LicenseEvaluator {
-  /// Evaluates license rights according to source and metadata.
   static LicenseEvaluationResult evaluate({
     required String source,
     String? rawLicenseUri,
     String? rawLicenseText,
     bool isOpenAccessFlag = false,
-    bool isWorldwideFlag = true,
+    bool? isWorldwideFlag,
     String? jurisdictionConstraint,
     required String title,
     String? artistName,
     required String institution,
     String? officialSourceUrl,
   }) {
-    final normalizedSource = source.toLowerCase().trim();
-    final normalizedUri = (rawLicenseUri ?? '').toLowerCase().trim();
-    final normalizedText = (rawLicenseText ?? '').toLowerCase().trim();
-
-    // 1. High-trust CC0 museum APIs (The Met, Cleveland, Getty, Smithsonian)
-    if (normalizedSource == 'met') {
-      if (isOpenAccessFlag) {
-        return LicenseEvaluationResult(
-          semaphore: LicenseSemaphore.green,
-          licenseType: LicenseType.cc0,
-          attributionText: AttributionFormatter.format(
-            title: title,
-            artistName: artistName,
-            institution: 'The Metropolitan Museum of Art (Open Access)',
-            licenseType: LicenseType.cc0,
-            officialSourceUrl: officialSourceUrl,
-          ),
-          isWorldwide: true,
-          canDisplayImage: true,
-          legalReason: 'The Metropolitan Museum of Art ha liberado esta imagen bajo CC0 (Open Access).',
-          officialSourceUrl: officialSourceUrl,
-        );
-      }
-      return _buildRedResult(
-        legalReason: 'La obra forma parte de The Met pero no tiene marcado Open Access para su fotografía.',
-        officialSourceUrl: officialSourceUrl,
-      );
+    final sourceId = source.trim().toLowerCase();
+    final uriText = (rawLicenseUri ?? '').trim();
+    final text = (rawLicenseText ?? '').trim();
+    final jurisdiction = (jurisdictionConstraint ?? '').trim().toLowerCase();
+    final uriType = LicenseType.fromUri(uriText);
+    var textType = LicenseType.fromCode(text);
+    // Explicit rights-reserved statements, including a named rights holder.
+    if (RegExp(r'^(all rights reserved|tous droits réservés|derechos reservados|copyright)(?:$|\s|[:©-])',
+            caseSensitive: false).hasMatch(text)) {
+      textType = LicenseType.copyright;
     }
+    final type = uriType != LicenseType.unknown ? uriType : textType;
 
-    if (normalizedSource == 'cleveland') {
-      if (isOpenAccessFlag || normalizedText.contains('cc0')) {
-        return LicenseEvaluationResult(
-          semaphore: LicenseSemaphore.green,
-          licenseType: LicenseType.cc0,
-          attributionText: AttributionFormatter.format(
-            title: title,
-            artistName: artistName,
-            institution: 'Cleveland Museum of Art (Open Access)',
-            licenseType: LicenseType.cc0,
-            officialSourceUrl: officialSourceUrl,
-          ),
-          isWorldwide: true,
-          canDisplayImage: true,
-          legalReason: 'Cleveland Museum of Art designa la imagen bajo Creative Commons Zero (CC0).',
-          officialSourceUrl: officialSourceUrl,
-        );
-      }
-      return _buildRedResult(
-        legalReason: 'Cleveland Museum of Art reserva los derechos de reproducción digital para esta pieza.',
-        officialSourceUrl: officialSourceUrl,
-      );
-    }
-
-    if (normalizedSource == 'getty') {
-      if (isOpenAccessFlag || normalizedText.contains('open content') || normalizedText.contains('cc0')) {
-        return LicenseEvaluationResult(
-          semaphore: LicenseSemaphore.green,
-          licenseType: LicenseType.cc0,
-          attributionText: AttributionFormatter.format(
-            title: title,
-            artistName: artistName,
-            institution: 'J. Paul Getty Museum (Open Content Program)',
-            licenseType: LicenseType.cc0,
-            officialSourceUrl: officialSourceUrl,
-          ),
-          isWorldwide: true,
-          canDisplayImage: true,
-          legalReason: 'Imagen disponible bajo el Open Content Program del J. Paul Getty Trust.',
-          officialSourceUrl: officialSourceUrl,
-        );
-      }
-      return _buildRedResult(
-        legalReason: 'El Getty Museum protege la fotografía digital bajo derechos reservados.',
-        officialSourceUrl: officialSourceUrl,
-      );
-    }
-
-    if (normalizedSource == 'smithsonian') {
-      if (isOpenAccessFlag || normalizedText.contains('cc0')) {
-        return LicenseEvaluationResult(
-          semaphore: LicenseSemaphore.green,
-          licenseType: LicenseType.cc0,
-          attributionText: AttributionFormatter.format(
-            title: title,
-            artistName: artistName,
-            institution: 'Smithsonian Open Access',
-            licenseType: LicenseType.cc0,
-            officialSourceUrl: officialSourceUrl,
-          ),
-          isWorldwide: true,
-          canDisplayImage: true,
-          legalReason: 'Smithsonian Institution Open Access designa el medio como CC0.',
-          officialSourceUrl: officialSourceUrl,
-        );
-      }
-      return _buildRedResult(
-        legalReason: 'Imagen no incluida en Smithsonian Open Access.',
-        officialSourceUrl: officialSourceUrl,
-      );
-    }
-
-    // 2. Strict Filter for Aggregators (Europeana & Wikimedia Commons)
-    if (normalizedSource == 'wikimedia' || normalizedSource == 'europeana') {
-      // Must NOT have jurisdiction restrictions (e.g. pd-us, pd-1923, pd-italy)
-      final hasJurisdictionConstraint = jurisdictionConstraint != null &&
-          jurisdictionConstraint.trim().isNotEmpty &&
-          !jurisdictionConstraint.toLowerCase().contains('worldwide') &&
-          !jurisdictionConstraint.toLowerCase().contains('global');
-
-      if (hasJurisdictionConstraint) {
-        return _buildRedResult(
-          legalReason: 'Rechazado por ArtAnalyst: Licencia limitada territorialmente ($jurisdictionConstraint). Se requiere dominio público mundial inequívoco.',
-          officialSourceUrl: officialSourceUrl,
-        );
-      }
-
-      final isCc0Uri = normalizedUri.contains('creativecommons.org/publicdomain/zero/1.0');
-      final isPdmUri = normalizedUri.contains('creativecommons.org/publicdomain/mark/1.0');
-
-      if (isCc0Uri) {
-        return LicenseEvaluationResult(
-          semaphore: LicenseSemaphore.green,
-          licenseType: LicenseType.cc0,
-          attributionText: AttributionFormatter.format(
-            title: title,
-            artistName: artistName,
-            institution: normalizedSource == 'wikimedia' ? 'Wikimedia Commons' : 'Europeana',
-            licenseType: LicenseType.cc0,
-            officialSourceUrl: officialSourceUrl,
-          ),
-          isWorldwide: true,
-          canDisplayImage: true,
-          legalReason: 'Verificado CC0 de alcance mundial en agregador.',
-          officialSourceUrl: officialSourceUrl,
-        );
-      }
-
-      if (isPdmUri && isWorldwideFlag) {
-        return LicenseEvaluationResult(
-          semaphore: LicenseSemaphore.green,
-          licenseType: LicenseType.publicDomainMark,
-          attributionText: AttributionFormatter.format(
-            title: title,
-            artistName: artistName,
-            institution: normalizedSource == 'wikimedia' ? 'Wikimedia Commons' : 'Europeana',
-            licenseType: LicenseType.publicDomainMark,
-            officialSourceUrl: officialSourceUrl,
-          ),
-          isWorldwide: true,
-          canDisplayImage: true,
-          legalReason: 'Marca de Dominio Público mundial confirmada sin restricciones.',
-          officialSourceUrl: officialSourceUrl,
-        );
-      }
-
-      // Any other license on Wikimedia/Europeana (CC-BY, non-commercial, copyright) is rejected to maintain absolute legal integrity
-      return _buildRedResult(
-        legalReason: 'ArtAnalyst rechaza reproducciones de Wikimedia/Europeana que no sean explícitamente CC0 o PDM mundial.',
-        officialSourceUrl: officialSourceUrl,
-      );
-    }
-
-    // 3. Generic Creative Commons evaluation (e.g. partner museums with CC BY / CC BY-SA)
-    if (normalizedUri.contains('creativecommons.org/licenses/by-sa/') ||
-        normalizedText.contains('cc-by-sa') ||
-        normalizedText.contains('cc by-sa')) {
+    LicenseEvaluationResult blocked(String reason, [LicenseType license = LicenseType.unknown]) {
       return LicenseEvaluationResult(
-        semaphore: LicenseSemaphore.yellow,
-        licenseType: LicenseType.ccBySa,
-        attributionText: AttributionFormatter.format(
-          title: title,
-          artistName: artistName,
-          institution: institution,
-          licenseType: LicenseType.ccBySa,
-          officialSourceUrl: officialSourceUrl,
-        ),
-        isWorldwide: isWorldwideFlag,
-        canDisplayImage: true,
-        legalReason: 'Licencia Creative Commons BY-SA. Se muestra con atribución y aviso de ShareAlike.',
+        semaphore: LicenseSemaphore.red,
+        licenseType: license,
+        isWorldwide: false,
+        canDisplayImage: false,
+        legalReason: reason,
         officialSourceUrl: officialSourceUrl,
       );
     }
 
-    if (normalizedUri.contains('creativecommons.org/licenses/by/') ||
-        normalizedText.contains('cc-by') ||
-        normalizedText.contains('cc by')) {
-      return LicenseEvaluationResult(
-        semaphore: LicenseSemaphore.yellow,
-        licenseType: LicenseType.ccBy,
-        attributionText: AttributionFormatter.format(
-          title: title,
-          artistName: artistName,
-          institution: institution,
-          licenseType: LicenseType.ccBy,
-          officialSourceUrl: officialSourceUrl,
-        ),
-        isWorldwide: isWorldwideFlag,
-        canDisplayImage: true,
-        legalReason: 'Licencia Creative Commons Atribución (CC BY). Requiere crédito explícito.',
-        officialSourceUrl: officialSourceUrl,
-      );
+    if (isWorldwideFlag == false ||
+        (jurisdiction.isNotEmpty && jurisdiction != 'worldwide' && jurisdiction != 'global')) {
+      return blocked('Reproducción limitada territorialmente o sin alcance mundial acreditado.', type);
+    }
+    if (uriText.isNotEmpty && uriType == LicenseType.unknown) {
+      return blocked('URI de licencia no reconocida por la política actual.', textType == LicenseType.copyright ? textType : LicenseType.unknown);
+    }
+    if (text.isNotEmpty && textType == LicenseType.unknown) {
+      return blocked('Texto de licencia no reconocido o ambiguo.');
+    }
+    if (uriType != LicenseType.unknown && textType != LicenseType.unknown && uriType != textType) {
+      return blocked('Metadatos de licencia contradictorios.');
+    }
+    if (type == LicenseType.copyright) {
+      return blocked('La fuente declara derechos reservados.', type);
+    }
+    if (type.semaphore == LicenseSemaphore.red && type != LicenseType.unknown) {
+      return blocked('La licencia ${type.name} queda fuera de la política de publicación de Analiza.', type);
     }
 
-    if (normalizedUri.contains('publicdomain/zero') || normalizedText.contains('cc0')) {
-      return LicenseEvaluationResult(
-        semaphore: LicenseSemaphore.green,
-        licenseType: LicenseType.cc0,
-        attributionText: AttributionFormatter.format(
-          title: title,
-          artistName: artistName,
-          institution: institution,
-          licenseType: LicenseType.cc0,
-          officialSourceUrl: officialSourceUrl,
-        ),
-        isWorldwide: true,
-        canDisplayImage: true,
-        legalReason: 'Dominio Público / CC0 confirmado.',
-        officialSourceUrl: officialSourceUrl,
-      );
+    // Keep the existing source-specific publication policy.
+    final trustedMuseums = <String, String>{
+      'met': 'The Metropolitan Museum of Art (Open Access)',
+      'cleveland': 'Cleveland Museum of Art (Open Access)',
+      'getty': 'J. Paul Getty Museum (Open Content Program)',
+      'smithsonian': 'Smithsonian Open Access',
+    };
+    var resolved = type;
+    var creditInstitution = institution;
+    if (trustedMuseums.containsKey(sourceId)) {
+      if (!isOpenAccessFlag || (type != LicenseType.unknown && type != LicenseType.cc0)) {
+        return blocked('La fuente no acredita Open Access CC0 compatible.', type);
+      }
+      resolved = LicenseType.cc0;
+      creditInstitution = trustedMuseums[sourceId]!;
+    } else if (sourceId == 'wikimedia' || sourceId == 'europeana') {
+      // Preserve the existing stricter aggregator policy (CC0/PDM only).
+      if (uriType != LicenseType.cc0 && uriType != LicenseType.publicDomainMark) {
+        return blocked('Analiza exige una URI explícita CC0 o PDM en agregadores.', type);
+      }
+      creditInstitution = sourceId == 'wikimedia' ? 'Wikimedia Commons' : 'Europeana';
     }
-
-    // 4. Fallback: Copyright / All Rights Reserved -> Red
-    return _buildRedResult(
-      legalReason: 'Derechos reservados por la institución titular. No se autoriza redistribución digital.',
-      officialSourceUrl: officialSourceUrl,
-    );
-  }
-
-  static LicenseEvaluationResult _buildRedResult({
-    required String legalReason,
-    String? officialSourceUrl,
-  }) {
+    if (resolved == LicenseType.publicDomainMark &&
+        (uriType != LicenseType.publicDomainMark || isWorldwideFlag != true)) {
+      return blocked('Dominio público mundial no acreditado mediante URI y alcance explícito.', resolved);
+    }
+    if (resolved == LicenseType.unknown) {
+      return blocked('Licencia no especificada o insuficientemente acreditada.');
+    }
+    if (resolved == LicenseType.ccBy || resolved == LicenseType.ccBySa) {
+      // The model stores version 4.0; do not invent a version for raw labels.
+      if (uriType != resolved && !text.endsWith('4.0')) {
+        return blocked('Versión de licencia Creative Commons no acreditada.', resolved);
+      }
+    }
     return LicenseEvaluationResult(
-      semaphore: LicenseSemaphore.red,
-      licenseType: LicenseType.copyright,
-      attributionText: null,
-      isWorldwide: false,
-      canDisplayImage: false,
-      legalReason: legalReason,
+      semaphore: resolved.semaphore,
+      licenseType: resolved,
+      attributionText: AttributionFormatter.format(
+        title: title,
+        artistName: artistName,
+        institution: creditInstitution,
+        licenseType: resolved,
+        officialSourceUrl: officialSourceUrl,
+      ),
+      isWorldwide: resolved == LicenseType.publicDomainMark ? isWorldwideFlag == true : true,
+      canDisplayImage: true,
+      legalReason: 'Metadatos compatibles con la política de publicación: ${resolved.name}.',
       officialSourceUrl: officialSourceUrl,
     );
   }

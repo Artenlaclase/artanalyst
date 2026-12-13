@@ -27,7 +27,7 @@ class AttributionFormatter {
         buffer.write('Aviso: Cualquier obra derivada debe licenciarse bajo los mismos términos (ShareAlike). ');
       }
     } else {
-      buffer.write('Todos los derechos reservados por $institution. ');
+      buffer.write('Estado de licencia: ${licenseType.name}. Reproducción no habilitada por Analiza. ');
     }
 
     if (officialSourceUrl != null && officialSourceUrl.trim().isNotEmpty) {
@@ -79,9 +79,9 @@ class AttributionFormatter {
 
       case LicenseSemaphore.red:
         return {
-          'title': 'Derechos Reservados / Reproducción Protegida',
+          'title': 'Uso restringido o no verificado',
           'semaphore': 'red',
-          'summary': 'La digitalización o la obra posee derechos reservados por la institución o titular. ArtAnalyst protege los derechos de autor y NO aloja ni muestra directamente esta imagen.',
+          'summary': 'Estado: ${licenseType.name}. La política de Analiza no habilita esta reproducción. Esto no implica necesariamente que existan derechos reservados.',
           'allowed': [
             'Consultar la ficha técnica y contexto educativo.',
             'Visitar la página web oficial del museo mediante el enlace proporcionado.',

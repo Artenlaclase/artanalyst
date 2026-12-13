@@ -192,6 +192,82 @@ void main() {
     expect(region.label, 'Rostro y mirada');
   });
 
+  // Fase 1.1-B1: exactitud de licencias y política fail-closed.
+  for (final type in [LicenseType.ccByNc, LicenseType.ccByNd,
+      LicenseType.ccByNcSa, LicenseType.ccByNcNd]) {
+    test('Variante ${type.code} no se confunde con CC BY', () {
+      expect(LicenseType.fromCode(type.code.replaceAll('_', '-')), type);
+      final result = LicenseEvaluator.evaluate(
+        source: 'partner_museum', rawLicenseUri: type.uri,
+        rawLicenseText: type.code, title: 'Prueba', institution: 'Museo',
+      );
+      expect(result.licenseType, type);
+      expect(result.semaphore, LicenseSemaphore.red);
+      expect(result.canDisplayImage, false);
+    });
+  }
+
+  test('Licencia desconocida no equivale a copyright', () {
+    expect(LicenseType.fromCode('No CC0'), LicenseType.unknown);
+    final result = LicenseEvaluator.evaluate(
+      source: 'partner_museum', title: 'Prueba', institution: 'Museo',
+    );
+    expect(result.licenseType, LicenseType.unknown);
+    expect(result.canDisplayImage, false);
+  });
+
+  test('URI de dominio impostor no habilita la imagen', () {
+    final result = LicenseEvaluator.evaluate(
+      source: 'wikimedia',
+      rawLicenseUri: 'https://example.org/creativecommons.org/publicdomain/zero/1.0/',
+      rawLicenseText: 'CC0', title: 'Prueba', institution: 'Museo',
+    );
+    expect(result.canDisplayImage, false);
+  });
+
+  test('URI y texto contradictorios bloquean la reproducción', () {
+    final result = LicenseEvaluator.evaluate(
+      source: 'partner_museum', rawLicenseUri: LicenseType.cc0.uri,
+      rawLicenseText: 'CC BY-NC', title: 'Prueba', institution: 'Museo',
+    );
+    expect(result.licenseType, LicenseType.unknown);
+    expect(result.canDisplayImage, false);
+  });
+
+  test('PDM sin alcance mundial explícito no habilita la imagen', () {
+    final result = LicenseEvaluator.evaluate(
+      source: 'wikimedia', rawLicenseUri: LicenseType.publicDomainMark.uri,
+      title: 'Prueba', institution: 'Museo',
+    );
+    expect(result.canDisplayImage, false);
+  });
+
+  test('PDM con URI exacta y alcance mundial habilita la imagen', () {
+    final result = LicenseEvaluator.evaluate(
+      source: 'wikimedia', rawLicenseUri: LicenseType.publicDomainMark.uri,
+      isWorldwideFlag: true, title: 'Prueba', institution: 'Museo',
+    );
+    expect(result.canDisplayImage, true);
+  });
+
+  test('Version antigua no se presenta como CC BY 4.0', () {
+    final result = LicenseEvaluator.evaluate(
+      source: 'partner_museum', rawLicenseUri: 'https://creativecommons.org/licenses/by/3.0/',
+      title: 'Prueba', institution: 'Museo',
+    );
+    expect(result.canDisplayImage, false);
+    expect(result.licenseType, LicenseType.unknown);
+  });
+
+  test('Open Access contradictorio no anula restricción explícita', () {
+    final result = LicenseEvaluator.evaluate(
+      source: 'met', isOpenAccessFlag: true, rawLicenseText: 'Copyright',
+      title: 'Prueba', institution: 'Museo',
+    );
+    expect(result.licenseType, LicenseType.copyright);
+    expect(result.canDisplayImage, false);
+  });
+
   print('========================================');
   print('RESULTADOS: $passed APROBADOS, $failed FALLIDOS');
   print('========================================');
