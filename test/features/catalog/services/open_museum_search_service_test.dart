@@ -165,4 +165,69 @@ void main() {
     expect(calls, 0);
     expect(result.artworks, isEmpty);
   });
+
+  test('B2.3A: títulos españoles y fechas de creación de registros reales', () async {
+    final raw = await File('test/features/catalog/services/fixtures/'
+        'wikimedia_valenzuela_puelma.json').readAsString();
+    final pages = (jsonDecode(raw)['query']['pages'] as Map<String, dynamic>);
+    Future<Artwork> artwork(String id) async => (await service(
+        pages[id] as Map<String, dynamic>).search(query: 'Alfredo Valenzuela Puelma')).artworks.single;
+    final son = await artwork('14670166');
+    expect(son.title, 'Mi hijo Rafael');
+    expect(son.dateDisplay, '1899');
+    final lesson = await artwork('47645657');
+    expect(lesson.title, 'Lección de geografía');
+    expect(lesson.dateDisplay, '1883');
+    expect((await artwork('19500249')).title, 'Bandolero');
+    expect((await artwork('14670134')).title, 'Paisaje');
+    expect((await artwork('14670176')).title, 'Sevillana');
+  });
+
+  test('B2.3A: fecha fotográfica y fecha desconocida no se muestran como creación', () async {
+    final raw = await File('test/features/catalog/services/fixtures/'
+        'wikimedia_valenzuela_puelma.json').readAsString();
+    final pages = jsonDecode(raw)['query']['pages'] as Map<String, dynamic>;
+    for (final id in ['14670157', '14670134', '10660429', '11048299']) {
+      final result = await service(pages[id] as Map<String, dynamic>).search(query: 'Arte');
+      expect(result.artworks.single.dateDisplay, 'Fecha de creación no verificada');
+    }
+    final item = page();
+    final ext = item['imageinfo'][0]['extmetadata'] as Map<String, dynamic>;
+    ext['DateTimeOriginal'] = {'value': '2020:01:01 10:20:30', 'source': 'exif'};
+    expect((await service(item).search(query: 'Arte')).artworks.single.dateDisplay,
+        'Fecha de creación no verificada');
+  });
+
+  test('B2.3A: conserva intervalos y alternativas de fecha', () async {
+    final raw = await File('test/features/catalog/services/fixtures/'
+        'wikimedia_valenzuela_puelma.json').readAsString();
+    final pages = jsonDecode(raw)['query']['pages'] as Map<String, dynamic>;
+    final result = await service(pages['71824149'] as Map<String, dynamic>).search(query: 'Arte');
+    expect(result.artworks.single.dateDisplay, '1885–1887 o 1895–1898');
+  });
+
+  test('B2.3A: título visible sin etiquetas ocultas; no inventa traducciones', () async {
+    final item = page();
+    final ext = item['imageinfo'][0]['extmetadata'] as Map<String, dynamic>;
+    ext['ObjectName'] = {'value': '<div><i>Landscape</i><div style="display: none;">'
+        'label QS:Lfr,"Paysage"<div style="display:none">interno</div></div></div>'};
+    final result = await service(item).search(query: 'Arte');
+    expect(result.artworks.single.title, 'Landscape');
+  });
+
+  test('B2.3A: normalizar título no elimina obras con claves previas distintas', () async {
+    final a = page();
+    final b = page()..['pageid'] = 43;
+    final aExt = a['imageinfo'][0]['extmetadata'] as Map<String, dynamic>;
+    final bExt = b['imageinfo'][0]['extmetadata'] as Map<String, dynamic>;
+    aExt['ObjectName'] = {'value': '<div lang="es">Paisaje</div><div style="display:none">label QS:Len,"Landscape A"</div>'};
+    bExt['ObjectName'] = {'value': '<div lang="es">Paisaje</div><div style="display:none">label QS:Len,"Landscape B"</div>'};
+    final sut = OpenMuseumSearchService(get: (_) async => http.Response(
+        jsonEncode({'query': {'pages': {'42': a, '43': b}}}), 200,
+        headers: {'content-type': 'application/json; charset=utf-8'}));
+    final result = await sut.search(query: 'Arte');
+    expect(result.artworks, hasLength(2));
+    expect(result.artworks.map((a) => a.title), everyElement('Paisaje'));
+  });
+
 }

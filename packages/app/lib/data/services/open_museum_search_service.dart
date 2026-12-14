@@ -194,7 +194,7 @@ class OpenMuseumSearchService {
     int ccCount = 0;
 
     for (final item in combined) {
-      final dedupeKey = '${item.artwork.title.toLowerCase()}|${item.artwork.source}';
+      final dedupeKey = item.legacyDedupeKey;
       if (seenTitles.contains(dedupeKey)) continue;
       seenTitles.add(dedupeKey);
 
@@ -281,13 +281,16 @@ class OpenMuseumSearchService {
         final usageTerms = _stripHtml(ext['UsageTerms']?['value']?.toString() ?? '');
 
         final cleanedFromFile = _parseTitleAndArtistFromFilename(rawFileTitle);
-        final metaObjectName = _stripHtml(ext['ObjectName']?['value']?.toString() ?? '');
+        final rawObjectName = ext['ObjectName']?['value']?.toString() ?? '';
+        final metaObjectName = _stripHtml(rawObjectName);
         final metaArtist = _stripHtml(ext['Artist']?['value']?.toString() ?? '');
-        final metaDate = _cleanDate(_stripHtml(ext['DateTimeOriginal']?['value']?.toString() ?? ''));
+        final metaDate = _creationDate(ext['DateTimeOriginal']);
         final metaDesc = _stripHtml(ext['ImageDescription']?['value']?.toString() ?? '');
         final metaCredit = _stripHtml(ext['Credit']?['value']?.toString() ?? '');
 
-        final title = _pickBestTitle(metaObjectName, cleanedFromFile.title);
+        // Conservamos la clave anterior: esta fase no agrupa ni elimina obras.
+        final legacyTitle = _pickBestTitle(metaObjectName, cleanedFromFile.title);
+        final title = _pickBestTitle(_displayTitle(rawObjectName), cleanedFromFile.title);
         final artist = _pickBestArtist(metaArtist, cleanedFromFile.artist, query);
         final officialUrl = info['descriptionurl']?.toString() ??
             'https://commons.wikimedia.org/wiki/File:${Uri.encodeComponent(rawFileTitle)}';
@@ -314,7 +317,7 @@ class OpenMuseumSearchService {
           source: 'wikimedia',
           title: title,
           artistName: artist,
-          dateDisplay: metaDate.isNotEmpty ? metaDate : 'Colección Abierta',
+          dateDisplay: metaDate,
           medium: 'Obra de archivo museográfico abierto',
           dimensions: (width != null && height != null) ? '$width × $height px (archivo digital)' : null,
           description: metaDesc.isNotEmpty
@@ -346,7 +349,8 @@ class OpenMuseumSearchService {
           height: height,
         );
 
-        results.add(_RemoteItem(artwork: artwork, image: image));
+        results.add(_RemoteItem(artwork: artwork, image: image,
+            legacyDedupeKey: '${legacyTitle.toLowerCase()}|${artwork.source}'));
         if (results.length >= limit) break;
       }
 
@@ -455,13 +459,82 @@ class OpenMuseumSearchService {
         .trim();
   }
 
-  String _cleanDate(String raw) {
-    if (raw.isEmpty) return '';
-    // Evitar fechas de "Taken on 2026..." (fecha de la foto en museo en vez de fecha de la obra)
-    if (raw.toLowerCase().startsWith('taken on')) return '';
-    final yearMatch = RegExp(r'\b(1[3-9]\d{2}|20[0-2]\d)\b').firstMatch(raw);
-    if (raw.length <= 24) return raw;
-    return yearMatch?.group(0) ?? _truncate(raw, 24);
+  // Solo para metadatos editoriales; no se utiliza para evaluar licencias.
+  // Quita texto oculto de Commons, incluso si hay divs anidados.
+  String _visibleMetadata(String raw) {
+    final stack = <String>[];
+    final hidden = <bool>[];
+    final pieces = <String>[];
+    final tokens = RegExp(r'<!--[\s\S]*?-->|<[^>]+>|[^<]+').allMatches(raw);
+    const voidTags = {'br', 'img', 'hr', 'input', 'meta', 'link', 'wbr',
+      'source', 'area', 'base', 'col', 'embed', 'param', 'track'};
+    for (final token in tokens) {
+      final value = token.group(0)!;
+      if (!value.startsWith('<')) {
+        if (!hidden.contains(true)) pieces.add(value);
+        continue;
+      }
+      final tag = RegExp(r'^<\s*(/?)\s*([a-zA-Z][a-zA-Z0-9:-]*)').firstMatch(value);
+      if (tag == null) continue;
+      final name = tag.group(2)!.toLowerCase();
+      if (tag.group(1) == '/') {
+        final index = stack.lastIndexOf(name);
+        if (index >= 0) {
+          stack.removeRange(index, stack.length);
+          hidden.removeRange(index, hidden.length);
+        }
+      } else if (!voidTags.contains(name) && !value.endsWith('/>')) {
+        stack.add(name);
+        hidden.add(name == 'style' || name == 'script' ||
+            RegExp(r'display\s*:\s*none\b', caseSensitive: false).hasMatch(value));
+      }
+    }
+    return _stripHtml(pieces.join(' ')).replaceAll('\u00a0', ' ').trim();
+  }
+
+  String _displayTitle(String raw) {
+    // Preferir el título español declarado en Commons, no traducir a ciegas.
+    final visibleSpanish = RegExp(
+      r'''<(?:div|span)\b[^>]*\blang\s*=\s*["']es(?:-[a-zA-Z]+)?["'][^>]*>([\s\S]*?)</(?:div|span)>''',
+      caseSensitive: false,
+    ).firstMatch(raw);
+    final spanish = _visibleMetadata(visibleSpanish?.group(1) ?? '');
+    if (spanish.isNotEmpty && !spanish.contains('QS:')) return spanish;
+    for (final pattern in [r'title QS:P1476,es:"([^"<>]+)"',
+        r'label QS:Les,"([^"<>]+)"']) {
+      final declared = RegExp(pattern).firstMatch(raw)?.group(1);
+      if (declared != null && declared.trim().isNotEmpty) {
+        return _visibleMetadata(declared);
+      }
+    }
+    final visible = _visibleMetadata(raw);
+    // Ante metadatos malformados, usar el nombre de archivo ya disponible.
+    return visible.contains('QS:') ? '' : visible;
+  }
+
+  String _creationDate(dynamic field) {
+    const unknown = 'Fecha de creación no verificada';
+    if (field is! Map || field['source'] != 'commons-desc-page') return unknown;
+    final raw = field['value']?.toString() ?? '';
+    // DateTimeOriginal por sí solo no distingue la obra de la fotografía.
+    // Aceptar solo la señal explícita de creación de la ficha (P571).
+    final creation = RegExp(r'date QS:P571,|wikidata\.org/wiki/Q\d+#P571',
+        caseSensitive: false).hasMatch(raw);
+    if (!creation) return unknown;
+    var value = _visibleMetadata(raw);
+    value = value.replaceAllMapped(RegExp(r'between (\d{4}) and (\d{4})',
+        caseSensitive: false), (m) => '${m[1]}–${m[2]}');
+    value = value.replaceAll(RegExp(r'\s+or\s+', caseSensitive: false), ' o ')
+        .replaceFirst(RegExp(r'^before\s+', caseSensitive: false), 'Antes de ')
+        .replaceFirst(RegExp(r'^after\s+', caseSensitive: false), 'Después de ')
+        .replaceFirst(RegExp(r'^(circa|c\.)\s*', caseSensitive: false), 'c. ');
+    // Mantener los intervalos y alternativas; no extraer un año arbitrario.
+    final year = r'\d{4}';
+    final range = '$year(?:[–-]$year)?';
+    if (!RegExp('^(?:(?:Antes de |Después de |c\\. ))?$range(?: o $range)?\$').hasMatch(value)) {
+      return unknown;
+    }
+    return value;
   }
 
   _ParsedFile _parseTitleAndArtistFromFilename(String filename) {
@@ -505,7 +578,10 @@ class _RemoteItem {
   final Artwork artwork;
   final ArtworkImage image;
 
-  const _RemoteItem({required this.artwork, required this.image});
+  final String legacyDedupeKey;
+
+  const _RemoteItem({required this.artwork, required this.image,
+    required this.legacyDedupeKey});
 }
 
 class _ParsedFile {
