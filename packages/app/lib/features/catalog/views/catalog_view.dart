@@ -246,7 +246,7 @@ class CatalogView extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Mostrando ${artworks.length} de $totalMatching obras maestras',
+                          'Mostrando ${artworks.length} de $totalMatching resultados',
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -263,6 +263,20 @@ class CatalogView extends StatelessWidget {
                     ],
                   ),
                 ),
+
+                if (loaded.initiallyHiddenRestrictedCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${loaded.artworks.length} obras registradas · '
+                        '${loaded.initiallyHiddenRestrictedCount} con reproducción restringida '
+                        'fuera de la vista inicial.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
 
                 // GRID DE OBRAS DE ARTE (OCUPA INMEDIATAMENTE LA PANTALLA)
                 Expanded(

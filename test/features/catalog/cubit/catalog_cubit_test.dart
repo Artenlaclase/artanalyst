@@ -38,6 +38,23 @@ void main() {
       expect(loaded.hasMoreToLoad, isTrue);
     });
 
+    test('distingue colección total, resultados iniciales y reproducción restringida', () async {
+      await cubit.loadCatalog();
+      var loaded = cubit.state as CatalogLoaded;
+      expect(loaded.artworks.length, 35);
+      expect(loaded.totalMatchingCount, 34);
+      expect(loaded.initiallyHiddenRestrictedCount, 1);
+      expect(loaded.pagedArtworks.length, 6);
+      cubit.filterBySemaphore(LicenseSemaphore.red);
+      loaded = cubit.state as CatalogLoaded;
+      expect(loaded.initiallyHiddenRestrictedCount, 0);
+      expect(loaded.totalMatchingCount, 1);
+      expect(loaded.pagedArtworks.single.id, 'a4000000-0000-0000-0000-000000000004');
+      cubit.resetFilters();
+      cubit.search('Durero');
+      expect((cubit.state as CatalogLoaded).initiallyHiddenRestrictedCount, 0);
+    });
+
     test('filtrado por movimiento, semáforo, paginación y búsqueda operan sobre datos locales', () async {
       await cubit.loadCatalog();
 

@@ -8,6 +8,8 @@ import 'widgets/annotated_viewer.dart';
 import 'widgets/mobile_analysis_pane.dart';
 import 'package:art_analyst_app/core/widgets/smart_artwork_image.dart';
 import 'widgets/panofsky_stepper.dart';
+import 'widgets/worked_example_view.dart';
+import 'widgets/artwork_introduction_card.dart';
 import 'package:art_analyst_app/features/licensing/widgets/license_badge.dart';
 
 class AnalysisView extends StatelessWidget {
@@ -17,6 +19,7 @@ class AnalysisView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compactHeader = MediaQuery.sizeOf(context).width < 900;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -26,6 +29,7 @@ class AnalysisView extends StatelessWidget {
         title: BlocBuilder<AnalysisCubit, AnalysisState>(
           builder: (context, state) {
             if (state is AnalysisLoaded) {
+              if (compactHeader) return const Text('Análisis', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold));
               return Text(
                 state.artwork.title,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -48,9 +52,10 @@ class AnalysisView extends StatelessWidget {
                 final semaphore = image?.semaphoreColor ?? LicenseSemaphore.red;
                 final licenseType = image?.licenseType ?? LicenseType.copyright;
                 return Padding(
-                  padding: const EdgeInsets.only(right: 16),
+                  padding: EdgeInsets.only(right: compactHeader ? 8 : 16),
                   child: Center(
                     child: LicenseBadge(
+                      compact: compactHeader,
                       semaphore: semaphore,
                       licenseType: licenseType,
                       attributionText: image?.attributionText,
@@ -182,13 +187,7 @@ class AnalysisView extends StatelessWidget {
                             // Stepper Content
                             Expanded(
                               child: SingleChildScrollView(
-                                child: PanofskyStepper(
-                                  guides: loaded.guides,
-                                  initialProgress: loaded.userProgress,
-                                  onSaveProgress: (lvl, resp, comp) {
-                                    context.read<AnalysisCubit>().saveStepResponse(lvl, resp, comp);
-                                  },
-                                ),
+                                child: _buildGuide(context, loaded),
                               ),
                             ),
                           ],
@@ -226,19 +225,54 @@ class AnalysisView extends StatelessWidget {
                           ),
                         ),
                   onExpand: () => _openMobileViewer(context),
-                  guide: PanofskyStepper(
-                    guides: loaded.guides,
-                    initialProgress: loaded.userProgress,
-                    onSaveProgress: (lvl, resp, comp) {
-                      context.read<AnalysisCubit>().saveStepResponse(lvl, resp, comp);
-                    },
-                  ),
+                  guide: _buildGuide(context, loaded, showArtworkTitle: true),
                 );
               }
             },
           );
         },
       ),
+    );
+  }
+
+  Widget _buildGuide(BuildContext context, AnalysisLoaded loaded, {bool showArtworkTitle = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showArtworkTitle)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(loaded.artwork.title, key: const ValueKey('mobile-artwork-full-title'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800), softWrap: true),
+              const SizedBox(height: 4),
+              Text([loaded.artwork.artistName, loaded.artwork.dateDisplay].whereType<String>().where((text) => text.isNotEmpty).join(' · '), style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
+        ArtworkIntroductionCard(artworkId: loaded.artwork.id),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.auto_stories_outlined),
+            label: const Text('Aprende con un ejemplo: Durero'),
+            onPressed: () {
+              FocusScope.of(context).unfocus();
+              showDialog<void>(
+                context: context,
+                builder: (_) => const Dialog.fullscreen(
+                  child: WorkedExampleView(),
+                ),
+              );
+            },
+          ),
+        ),
+        PanofskyStepper(
+          guides: loaded.guides,
+          initialProgress: loaded.userProgress,
+          onSaveProgress: (lvl, resp, comp) {
+            context.read<AnalysisCubit>().saveStepResponse(lvl, resp, comp);
+          },
+        ),
+      ],
     );
   }
 

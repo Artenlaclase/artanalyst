@@ -171,6 +171,16 @@ class CatalogLoaded extends CatalogState {
   bool get hasMoreToLoad => filteredArtworks.length > visibleCount;
 
   int get totalMatchingCount => filteredArtworks.length;
+
+  /// Solo explica la exclusión por política inicial cuando no hay filtros activos.
+  int get initiallyHiddenRestrictedCount {
+    if (searchQuery.trim().isNotEmpty || filterSource != null ||
+        filterSemaphore != null || filterMovement != null || filterArtist != null) {
+      return 0;
+    }
+    return artworks.where((a) =>
+      primaryImages[a.id]?.semaphoreColor == LicenseSemaphore.red).length;
+  }
 }
 
 class CatalogError extends CatalogState {
