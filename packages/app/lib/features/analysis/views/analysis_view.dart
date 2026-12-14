@@ -5,6 +5,8 @@ import 'package:art_analyst_shared/shared.dart';
 import '../cubit/analysis_cubit.dart';
 import '../cubit/analysis_state.dart';
 import 'widgets/annotated_viewer.dart';
+import 'widgets/mobile_analysis_pane.dart';
+import 'package:art_analyst_app/core/widgets/smart_artwork_image.dart';
 import 'widgets/panofsky_stepper.dart';
 import 'package:art_analyst_app/features/licensing/widgets/license_badge.dart';
 
@@ -196,40 +198,40 @@ class AnalysisView extends StatelessWidget {
                   ],
                 );
               } else {
-                // Tabbed / Stacked View for Mobile
-                return DefaultTabController(
-                  length: 2,
-                  child: Column(
-                    children: [
-                      const TabBar(
-                        tabs: [
-                          Tab(icon: Icon(Icons.image_search), text: 'Visor Visual'),
-                          Tab(icon: Icon(Icons.psychology), text: 'Guía Panofsky'),
-                        ],
-                      ),
-                      Expanded(
-                        child: TabBarView(
-                          children: [
-                            AnnotatedViewer(
-                              artwork: loaded.artwork,
-                              image: loaded.image,
-                              regions: loaded.regions,
-                              onAddRegion: (r) => context.read<AnalysisCubit>().addRegion(r),
-                              onDeleteRegion: (id) => context.read<AnalysisCubit>().deleteRegion(id),
+                // Keep the artwork visible while the guide scrolls independently.
+                final image = loaded.image;
+                final canDisplay = image != null && image.canDisplayDirectly;
+                return MobileAnalysisPane(
+                  key: ValueKey(loaded.artwork.id),
+                  canDisplay: canDisplay,
+                  preview: image != null && image.canDisplayDirectly
+                      ? SmartArtworkImage(
+                          artworkId: loaded.artwork.id,
+                          imageUrl: image.imageUrl,
+                          fallbackUrl: image.thumbnailUrl,
+                          fit: BoxFit.contain,
+                          cacheWidth: 960,
+                          placeholderTitle: loaded.artwork.title,
+                          placeholderArtist: loaded.artwork.artistName,
+                        )
+                      : const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Text(
+                              'Reproducción no disponible según sus permisos.',
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            SingleChildScrollView(
-                              child: PanofskyStepper(
-                                guides: loaded.guides,
-                                initialProgress: loaded.userProgress,
-                                onSaveProgress: (lvl, resp, comp) {
-                                  context.read<AnalysisCubit>().saveStepResponse(lvl, resp, comp);
-                                },
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                  onExpand: () => _openMobileViewer(context),
+                  guide: PanofskyStepper(
+                    guides: loaded.guides,
+                    initialProgress: loaded.userProgress,
+                    onSaveProgress: (lvl, resp, comp) {
+                      context.read<AnalysisCubit>().saveStepResponse(lvl, resp, comp);
+                    },
                   ),
                 );
               }
@@ -239,4 +241,47 @@ class AnalysisView extends StatelessWidget {
       ),
     );
   }
+
+  void _openMobileViewer(BuildContext context) {
+    final cubit = context.read<AnalysisCubit>();
+    FocusScope.of(context).unfocus();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              tooltip: 'Volver a las preguntas',
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            title: const Text('Visor de la obra'),
+          ),
+          body: SafeArea(
+            child: BlocBuilder<AnalysisCubit, AnalysisState>(
+              bloc: cubit,
+              builder: (context, state) {
+                if (state is! AnalysisLoaded) {
+                  return const Center(child: Text('La obra no está disponible.'));
+                }
+                final viewer = AnnotatedViewer(
+                  artwork: state.artwork,
+                  image: state.image,
+                  regions: state.regions,
+                  onAddRegion: cubit.addRegion,
+                  onDeleteRegion: cubit.deleteRegion,
+                );
+                // The existing copyright notice needs room for its full text.
+                if (state.image?.canDisplayDirectly != true) {
+                  return SingleChildScrollView(child: viewer);
+                }
+                return viewer;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
 }

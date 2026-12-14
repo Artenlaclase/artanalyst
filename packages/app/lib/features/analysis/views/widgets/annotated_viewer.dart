@@ -282,16 +282,20 @@ class _AnnotatedViewerState extends State<AnnotatedViewer> {
 
             // 3. Floating Analysis Toolbar (Toggles)
             Positioned(
-              top: 16,
-              right: 16,
-              child: Card(
+              top: 8,
+              left: 8,
+              right: 8,
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Card(
                 elevation: 4,
                 color: Colors.black.withOpacity(0.75),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       // Composition lines toggle
                       IconButton(
@@ -351,6 +355,7 @@ class _AnnotatedViewerState extends State<AnnotatedViewer> {
                     ],
                   ),
                 ),
+              ),
               ),
             ),
       ],
