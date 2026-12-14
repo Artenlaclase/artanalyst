@@ -326,6 +326,9 @@ class OpenMuseumSearchService {
 
         final attribution = [
           if (evaluation.attributionText != null) evaluation.attributionText!,
+          if (licenseUri.trim().isEmpty &&
+              evaluation.licenseType == LicenseType.publicDomainMark)
+            'Marca PDM declarada en la categoría CC-PD-Mark de Wikimedia Commons.',
           if (metaCredit.isNotEmpty) 'Crédito de la fuente: $metaCredit',
         ].join(' ');
 
@@ -361,6 +364,8 @@ class OpenMuseumSearchService {
       case 'creative commons zero':
       case 'creative commons zero, public domain dedication':
         return 'CC0';
+      case 'creative commons public domain mark 1.0':
+        return 'Public Domain Mark 1.0';
       default:
         return value.trim();
     }
@@ -382,12 +387,39 @@ class OpenMuseumSearchService {
         .map(_normalizeWikimediaLabel)
         .where((value) => value.isNotEmpty)
         .toList();
-    final uriType = LicenseType.fromUri(licenseUri);
     final copyrighted = metadata('Copyrighted').toLowerCase();
     final attributionRequired = metadata('AttributionRequired').toLowerCase();
     final restrictions = metadata('Restrictions');
-    // Una URI PDM universal es una declaración de alcance mundial, no una
-    // garantía jurídica. Exigimos además Copyrighted=false para PDM.
+    // Commons puede omitir LicenseUrl incluso cuando la página lleva la
+    // marca PDM. CC-PD-Mark es la categoría oficial de dicha marca, no una
+    // inferencia basada en la edad de la obra.
+    final categories = metadata('Categories')
+        .split('|')
+        .map((value) => value.trim().toLowerCase())
+        .toSet();
+    final categoryDeclaresPdm =
+        ext['Categories']?['source'] == 'commons-categories' &&
+        categories.contains('cc-pd-mark');
+    final pdLabelsAgree =
+        LicenseType.fromCode(_normalizeWikimediaLabel(licenseShort)) ==
+            LicenseType.publicDomainMark &&
+        LicenseType.fromCode(_normalizeWikimediaLabel(usageTerms)) ==
+            LicenseType.publicDomainMark &&
+        metadata('License').toLowerCase() == 'pd';
+    final pdmFromCategory = licenseUri.trim().isEmpty &&
+        categoryDeclaresPdm &&
+        pdLabelsAgree &&
+        copyrighted == 'false' &&
+        attributionRequired == 'false' &&
+        ext['Restrictions']?['value'] is String &&
+        restrictions.isEmpty;
+    // URI normalizada desde la categoría oficial; nunca se reemplaza una
+    // URI explícita, inválida o contradictoria. El evaluador sigue decidiendo.
+    final normalizedUri = pdmFromCategory
+        ? LicenseType.publicDomainMark.uri
+        : licenseUri;
+    final uriType = LicenseType.fromUri(normalizedUri);
+    // PDM declara alcance mundial; no constituye una garantía jurídica.
     final worldwide = uriType == LicenseType.publicDomainMark
         ? copyrighted == 'false'
         : null;
@@ -396,7 +428,7 @@ class OpenMuseumSearchService {
     );
     return LicenseEvaluator.evaluate(
       source: 'wikimedia',
-      rawLicenseUri: licenseUri,
+      rawLicenseUri: normalizedUri,
       rawLicenseText: labels.isEmpty ? null : labels.first,
       isWorldwideFlag: conflicting || restrictions.isNotEmpty ||
               (copyrighted.isNotEmpty && copyrighted != 'false') ||

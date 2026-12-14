@@ -1,0 +1,1655 @@
+{
+  "batchcomplete": "",
+  "continue": {
+    "gsroffset": 24,
+    "continue": "gsroffset||"
+  },
+  "query": {
+    "pages": {
+      "19500249": {
+        "pageid": 19500249,
+        "ns": 6,
+        "title": "File:Alfredo Valenzuela Puelma - Bandolero.jpg",
+        "index": 1,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 468,
+            "height": 800,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Alfredo_Valenzuela_Puelma_-_Bandolero.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Alfredo_Valenzuela_Puelma_-_Bandolero.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Alfredo_Valenzuela_Puelma_-_Bandolero.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-size:0.9em;display:inline-block;\">Spanish:  <div style=\"display:inline-block\" dir=\"ltr\" lang=\"es\"><i>Bandolero</i></div></div><div style=\"display: none;\">title QS:P1476,es:\"Bandolero\"</div><div style=\"display: none;\">label QS:Les,\"Bandolero\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|PD-Art (PD-old-100-expired)|Artworks with Wikidata item|Unknown date|CC-PD-Mark|19th-century paintings in unidentified private collections|Artworks with Wikidata item missing date|Artworks with Wikidata item missing medium|Paintings of bearded men|Artworks with Wikidata item missing genre|Artworks digital representation of 2D work|People with knives in art|Criminals in art|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "Unknown date",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"http://www.economiamascerca.cl/2009/biblioteca-digital/imagenes/g-maestros/index.html\">economiamascerca.cl</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "10660429": {
+        "pageid": 10660429,
+        "ns": 6,
+        "title": "File:Alfredo Valenzuela Puelma - Coquetería.jpg",
+        "index": 3,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 361,
+            "height": 400,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Alfredo_Valenzuela_Puelma_-_Coqueter%C3%ADa.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Alfredo_Valenzuela_Puelma_-_Coqueter%C3%ADa.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Alfredo_Valenzuela_Puelma_-_Coqueter%C3%ADa.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\nCoquetería</div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|PD-Art (PD-old-auto-expired)|Artworks with Wikidata item|Artworks with known accession number|Unknown date|CC-PD-Mark|Artworks with accession number from Wikidata|Artworks digital representation of 2D work|Portrait paintings in the Museo Nacional de Bellas Artes (Chile)|Paintings by Alfredo Valenzuela Puelma|Portrait paintings of women holding open folding fans",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "Unknown date",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external autonumber\" href=\"http://www.portaldearte.cl/calendario/fasciculo/1998/7.htm\">[1]</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "47645657": {
+        "pageid": 47645657,
+        "ns": 6,
+        "title": "File:Alfredo Valenzuela Puelma MNBA.JPG",
+        "index": 2,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2350,
+            "height": 1716,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Alfredo_Valenzuela_Puelma_MNBA.JPG/960px-Alfredo_Valenzuela_Puelma_MNBA.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Alfredo_Valenzuela_Puelma_MNBA.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Alfredo_Valenzuela_Puelma_MNBA.JPG",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-size:0.9em;display:inline-block;\">Spanish:  <div style=\"display:inline-block\" dir=\"ltr\" lang=\"es\"><i>Lección de geografía</i></div></div><br><div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>The geography lesson</i></div></div><div style=\"display: none;\">title QS:P1476,es:\"Lección de geografía\"</div><div style=\"display: none;\">label QS:Les,\"Lección de geografía\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|PD-Art (PD-old-auto-expired)|Artworks with Wikidata item|Artworks with known accession number|Reading in art|CC-PD-Mark|Paintings of globes|People with globes in art|Paintings in the Museo Nacional de Bellas Artes (Chile)|Artworks with Wikidata item missing genre|Artworks digital representation of 2D work|Teaching in art|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1883 <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q46044927#P571\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://www.surdoc.cl/obtenerImagen.php?id=96924&amp;tamano=large&amp;tipo=visual&amp;tamano=original&amp;tipo=visual\">http://www.surdoc.cl/obtenerImagen.php?id=96924&amp;tamano=large&amp;tipo=visual&amp;tamano=original&amp;tipo=visual</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "39721870": {
+        "pageid": 39721870,
+        "ns": 6,
+        "title": "File:Arturo Prat por Valenzuela Puelma.JPG",
+        "index": 5,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 846,
+            "height": 1062,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/8/81/Arturo_Prat_por_Valenzuela_Puelma.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/8/81/Arturo_Prat_por_Valenzuela_Puelma.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Arturo_Prat_por_Valenzuela_Puelma.JPG",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-size:0.9em;display:inline-block;\">Spanish:  <div style=\"display:inline-block\" dir=\"ltr\" lang=\"es\"><i>Capitán de Fragata Arturo Prat Chacón</i></div></div><div style=\"display: none;\">title QS:P1476,es:\"Capitán de Fragata Arturo Prat Chacón\"</div><div style=\"display: none;\">label QS:Les,\"Capitán de Fragata Arturo Prat Chacón\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Arturo Prat|PD-old-100-expired|PD-Art (PD-old-auto-expired)|Artworks with Wikidata item|CC-PD-Mark|Artworks with Wikidata item missing genre|Artworks with Wikidata item missing institution|Artworks digital representation of 2D work|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1879<div style=\"display: none;\">date QS:P571,+1879-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://www.coraprat.org/wp-content/uploads/2015/02/LIBROPRAT.pdf\">http://www.coraprat.org/wp-content/uploads/2015/02/LIBROPRAT.pdf</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "42650510": {
+        "pageid": 42650510,
+        "ns": 6,
+        "title": "File:J.M Blanco por Alfredo Valenzuela Puelma.JPG",
+        "index": 8,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 637,
+            "height": 840,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/1/15/J.M_Blanco_por_Alfredo_Valenzuela_Puelma.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/15/J.M_Blanco_por_Alfredo_Valenzuela_Puelma.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:J.M_Blanco_por_Alfredo_Valenzuela_Puelma.JPG",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "J.M Blanco por Alfredo Valenzuela Puelma",
+                "source": "mediawiki-metadata"
+              },
+              "Categories": {
+                "value": "José Miguel Blanco|PD-old-100-expired|PD-Art (PD-old-100-expired)|Unknown date|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "Unknown date",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://www.emol.com/MundoGrafico/categorias.asp?C_ID=113&amp;C_Nombre=Arte%20y%20Cultura&amp;G_ID=10110#2009/05/18/10110_16709_1972058\">http://www.emol.com/MundoGrafico/categorias.asp?C_ID=113&amp;C_Nombre=Arte%20y%20Cultura&amp;G_ID=10110#2009/05/18/10110_16709_1972058</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "11048299": {
+        "pageid": 11048299,
+        "ns": 6,
+        "title": "File:La Lección de Geografía - Valenzuela Puelma.png",
+        "index": 24,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 987,
+            "height": 690,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/La_Lecci%C3%B3n_de_Geograf%C3%ADa_-_Valenzuela_Puelma.png/960px-La_Lecci%C3%B3n_de_Geograf%C3%ADa_-_Valenzuela_Puelma.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/d/d5/La_Lecci%C3%B3n_de_Geograf%C3%ADa_-_Valenzuela_Puelma.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:La_Lecci%C3%B3n_de_Geograf%C3%ADa_-_Valenzuela_Puelma.png",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "La Lección de Geografía - Valenzuela Puelma",
+                "source": "mediawiki-metadata"
+              },
+              "Categories": {
+                "value": "Paintings in Chile|19th-century paintings|PD-old-100-expired|PD-Art (PD-old-auto-expired)|CC-PD-Mark|Paintings in the Museo Nacional de Bellas Artes (Chile)|Paintings without Wikidata item|PD-Art missing SDC copyright status|PD-old missing SDC copyright status|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://arteninona.wordpress.com/2008/02/01/algunos-pintores-chilenos/\">http://arteninona.wordpress.com/2008/02/01/algunos-pintores-chilenos/</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/png"
+          }
+        ]
+      },
+      "14670176": {
+        "pageid": 14670176,
+        "ns": 6,
+        "title": "File:La Sevillana (1890) - Alfredo Valenzuela Puelma (National Museum of Fine Arts, Santiago de Chile).jpg",
+        "index": 6,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 522,
+            "height": 720,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/6/6a/La_Sevillana_%281890%29_-_Alfredo_Valenzuela_Puelma_%28National_Museum_of_Fine_Arts%2C_Santiago_de_Chile%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/La_Sevillana_%281890%29_-_Alfredo_Valenzuela_Puelma_%28National_Museum_of_Fine_Arts%2C_Santiago_de_Chile%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:La_Sevillana_(1890)_-_Alfredo_Valenzuela_Puelma_(National_Museum_of_Fine_Arts,_Santiago_de_Chile).jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>The woman from Seville</i></div></div><div style=\"display: none;\">label QS:Les,\"Sevillana\"</div><div style=\"display: none;\">label QS:Len,\"The woman from Seville\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|PD-Art (PD-old-100-expired)|Artworks with Wikidata item|Artworks with known accession number|CC-PD-Mark|Artworks with accession number from Wikidata|Artworks digital representation of 2D work|Uploads by Niketto sr.|Portrait paintings in the Museo Nacional de Bellas Artes (Chile)|People of Seville in art|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1890 <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q109986438#P571\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://www.portaldearte.cl/autores/valenzuela_alfredo.htm\">http://www.portaldearte.cl/autores/valenzuela_alfredo.htm</a> , <a rel=\"nofollow\" class=\"external free\" href=\"https://hi-in.facebook.com/arteparole/posts/sevillana-alfredo-valenzuela-puelma-1890-olio-su-tela-dimensioni-64-x-46-cm-muse/2289361148041917/\">https://hi-in.facebook.com/arteparole/posts/sevillana-alfredo-valenzuela-puelma-1890-olio-su-tela-dimensioni-64-x-46-cm-muse/2289361148041917/</a> and <a rel=\"nofollow\" class=\"external free\" href=\"https://www.surdoc.cl/registro/2-204\">https://www.surdoc.cl/registro/2-204</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "14670166": {
+        "pageid": 14670166,
+        "ns": 6,
+        "title": "File:My son Raphael (1899), by Alfredo Valenzuela Puelma (National Museum of Fine Arts, Santiago de Chile).jpg",
+        "index": 11,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 480,
+            "height": 650,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/2/24/My_son_Raphael_%281899%29%2C_by_Alfredo_Valenzuela_Puelma_%28National_Museum_of_Fine_Arts%2C_Santiago_de_Chile%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/24/My_son_Raphael_%281899%29%2C_by_Alfredo_Valenzuela_Puelma_%28National_Museum_of_Fine_Arts%2C_Santiago_de_Chile%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:My_son_Raphael_(1899),_by_Alfredo_Valenzuela_Puelma_(National_Museum_of_Fine_Arts,_Santiago_de_Chile).jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-size:0.9em;display:inline-block;\">Spanish:  <div style=\"display:inline-block\" dir=\"ltr\" lang=\"es\"><i>Mi hijo Rafael</i></div></div><br><div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>My son Raphael</i></div></div><div style=\"display: none;\">title QS:P1476,es:\"Mi hijo Rafael\"</div><div style=\"display: none;\">label QS:Les,\"Mi hijo Rafael\"</div><div style=\"display: none;\">label QS:Len,\"My son Raphael\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|PD-Art (PD-old-auto-expired)|CC-PD-Mark|Boys looking at viewer in art|Paintings in the Museo Nacional de Bellas Artes (Chile)|1 child in art|Paintings without Wikidata item|Boys with hats in art|Uploads by Niketto sr.|Paintings of women wearing black hats|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1899<div style=\"display: none;\">date QS:P571,+1899-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.artistasvisualeschilenos.cl/658/w3-article-40035.html\">artistasvisualeschilenos.cl</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "14670157": {
+        "pageid": 14670157,
+        "ns": 6,
+        "title": "File:Paisaje campestre.jpg",
+        "index": 9,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 385,
+            "height": 585,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Paisaje_campestre.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Paisaje_campestre.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Paisaje_campestre.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-size:0.9em;display:inline-block;\">Spanish:  <div style=\"display:inline-block\" dir=\"ltr\" lang=\"es\"><i>paisaje de campo</i></div></div><div style=\"display: none;\">title QS:P1476,es:\"paisaje de campo\"</div><div style=\"display: none;\">label QS:Les,\"paisaje de campo\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|PD-Art (PD-old-100-expired)|Artworks with Wikidata item|CC-PD-Mark|Artworks with Wikidata item missing date|Artworks with Wikidata item missing genre|PD-Art missing SDC copyright status|PD-old missing SDC copyright status|Artworks digital representation of 2D work|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "11 March 2011",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://www.portaldearte.cl/autores/valenzuela_alfredo.htm\">http://www.portaldearte.cl/autores/valenzuela_alfredo.htm</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "14670134": {
+        "pageid": 14670134,
+        "ns": 6,
+        "title": "File:Paisaje por Afredo Valenzuela Puelma.jpg",
+        "index": 4,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 640,
+            "height": 351,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/1/12/Paisaje_por_Afredo_Valenzuela_Puelma.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Paisaje_por_Afredo_Valenzuela_Puelma.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Paisaje_por_Afredo_Valenzuela_Puelma.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>Landscape\n<div style=\"display: none;\">label QS:Lit,\"Paesaggio\"</div>\n<div style=\"display: none;\">label QS:Lhu,\"Tájkép\"</div>\n<div style=\"display: none;\">label QS:Lca,\"Paisatge\"</div>\n<div style=\"display: none;\">label QS:Lde,\"Landschaft\"</div>\n<div style=\"display: none;\">label QS:Lpt,\"Paisagem\"</div>\n<div style=\"display: none;\">label QS:Lda,\"Landskab\"</div>\n<div style=\"display: none;\">label QS:Lsl,\"Krajina\"</div>\n<div style=\"display: none;\">label QS:Lja,\"風景\"</div>\n<div style=\"display: none;\">label QS:Lsv,\"Landskap\"</div>\n<div style=\"display: none;\">label QS:Lpl,\"Pejzaż\"</div>\n<div style=\"display: none;\">label QS:Luk,\"Пейзаж\"</div>\n<div style=\"display: none;\">label QS:Lnl,\"Landschap\"</div>\n<div style=\"display: none;\">label QS:Les,\"Paisaje\"</div>\n<div style=\"display: none;\">label QS:Ltr,\"Manzara\"</div>\n<div style=\"display: none;\">label QS:Lfi,\"Maisema\"</div>\n<div style=\"display: none;\">label QS:Len,\"Landscape\"</div>\n<div style=\"display: none;\">label QS:Lfr,\"Paysage\"</div>\n<div style=\"display: none;\">label QS:Lmk,\"Предел\"</div>\n<div style=\"display: none;\">label QS:Lru,\"Пейзаж\"</div></i></div></div><div style=\"display: none;\">label QS:Len,\"Landscape\n<div style=\"display: none;\">label QS:Lit,\"Paesaggio\"</div>\n<div style=\"display: none;\">label QS:Lhu,\"Tájkép\"</div>\n<div style=\"display: none;\">label QS:Lca,\"Paisatge\"</div>\n<div style=\"display: none;\">label QS:Lde,\"Landschaft\"</div>\n<div style=\"display: none;\">label QS:Lpt,\"Paisagem\"</div>\n<div style=\"display: none;\">label QS:Lda,\"Landskab\"</div>\n<div style=\"display: none;\">label QS:Lsl,\"Krajina\"</div>\n<div style=\"display: none;\">label QS:Lja,\"風景\"</div>\n<div style=\"display: none;\">label QS:Lsv,\"Landskap\"</div>\n<div style=\"display: none;\">label QS:Lpl,\"Pejzaż\"</div>\n<div style=\"display: none;\">label QS:Luk,\"Пейзаж\"</div>\n<div style=\"display: none;\">label QS:Lnl,\"Landschap\"</div>\n<div style=\"display: none;\">label QS:Les,\"Paisaje\"</div>\n<div style=\"display: none;\">label QS:Ltr,\"Manzara\"</div>\n<div style=\"display: none;\">label QS:Lfi,\"Maisema\"</div>\n<div style=\"display: none;\">label QS:Len,\"Landscape\"</div>\n<div style=\"display: none;\">label QS:Lfr,\"Paysage\"</div>\n<div style=\"display: none;\">label QS:Lmk,\"Предел\"</div>\n<div style=\"display: none;\">label QS:Lru,\"Пейзаж\"</div>\"</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|PD-Art (PD-old-100-expired)|Artworks with Wikidata item|CC-PD-Mark|Artworks with Wikidata item missing date|Artworks with Wikidata item missing genre|Artworks digital representation of 2D work|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "11 March 2011",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://www.portaldearte.cl/autores/valenzuela_alfredo.htm\">http://www.portaldearte.cl/autores/valenzuela_alfredo.htm</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "71824149": {
+        "pageid": 71824149,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma, Alfredo - Retrato (Dama del abanico) -c1885-7 o 95-98 ost 112.3x80.5 MAC fRF01.jpg",
+        "index": 14,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2741,
+            "height": 3800,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Valenzuela_Puelma%2C_Alfredo_-_Retrato_%28Dama_del_abanico%29_-c1885-7_o_95-98_ost_112.3x80.5_MAC_fRF01.jpg/960px-Valenzuela_Puelma%2C_Alfredo_-_Retrato_%28Dama_del_abanico%29_-c1885-7_o_95-98_ost_112.3x80.5_MAC_fRF01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/10/Valenzuela_Puelma%2C_Alfredo_-_Retrato_%28Dama_del_abanico%29_-c1885-7_o_95-98_ost_112.3x80.5_MAC_fRF01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma,_Alfredo_-_Retrato_(Dama_del_abanico)_-c1885-7_o_95-98_ost_112.3x80.5_MAC_fRF01.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<i>Retrato</i> (<i>Dama del abanico</i>)",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|Self-published work|PD-Art (PD-old-100-expired)|CC-PD-Mark|19th-century portrait paintings of sitting women at three-quarter length|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma|Paintings in the Museo de Arte Contemporáneo, Santiago, Chile",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "between 1885 and 1887<div style=\"display: none;\">date QS:P571,+1885-00-00T00:00:00Z/8,P1319,+1885-00-00T00:00:00Z/9,P1326,+1887-00-00T00:00:00Z/9</div> or between 1895 and 1898<div style=\"display: none;\">date QS:P571,+1895-00-00T00:00:00Z/8,P1319,+1895-00-00T00:00:00Z/9,P1326,+1898-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "71824153": {
+        "pageid": 71824153,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma, Alfredo - Retrato (Dama del abanico) -c1885-7 o 95-98 ost 112.3x80.5 MAC fRF04.jpg",
+        "index": 13,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2977,
+            "height": 4000,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Valenzuela_Puelma%2C_Alfredo_-_Retrato_%28Dama_del_abanico%29_-c1885-7_o_95-98_ost_112.3x80.5_MAC_fRF04.jpg/960px-Valenzuela_Puelma%2C_Alfredo_-_Retrato_%28Dama_del_abanico%29_-c1885-7_o_95-98_ost_112.3x80.5_MAC_fRF04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/d/db/Valenzuela_Puelma%2C_Alfredo_-_Retrato_%28Dama_del_abanico%29_-c1885-7_o_95-98_ost_112.3x80.5_MAC_fRF04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma,_Alfredo_-_Retrato_(Dama_del_abanico)_-c1885-7_o_95-98_ost_112.3x80.5_MAC_fRF04.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<i>Retrato</i> (<i>Dama del abanico</i>)",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|Self-published work|PD-Art (PD-old-100-expired)|CC-PD-Mark|19th-century portrait paintings of sitting women at three-quarter length|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma|Paintings in the Museo de Arte Contemporáneo, Santiago, Chile",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "between 1885 and 1887<div style=\"display: none;\">date QS:P571,+1885-00-00T00:00:00Z/8,P1319,+1885-00-00T00:00:00Z/9,P1326,+1887-00-00T00:00:00Z/9</div> or between 1895 and 1898<div style=\"display: none;\">date QS:P571,+1895-00-00T00:00:00Z/8,P1319,+1895-00-00T00:00:00Z/9,P1326,+1898-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "71824150": {
+        "pageid": 71824150,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma, Alfredo - S-t -c1880-85 ost 63.5x50 MAC fRF01.jpg",
+        "index": 10,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2884,
+            "height": 3508,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Valenzuela_Puelma%2C_Alfredo_-_S-t_-c1880-85_ost_63.5x50_MAC_fRF01.jpg/960px-Valenzuela_Puelma%2C_Alfredo_-_S-t_-c1880-85_ost_63.5x50_MAC_fRF01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/7/72/Valenzuela_Puelma%2C_Alfredo_-_S-t_-c1880-85_ost_63.5x50_MAC_fRF01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma,_Alfredo_-_S-t_-c1880-85_ost_63.5x50_MAC_fRF01.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "Sin título (<i>Desnudo nº 2</i>)",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "PD-old-100-expired|Self-published work|PD-Art (PD-old-100-expired)|CC-PD-Mark|Paintings without Wikidata item|1880s paintings of people|Paintings by Alfredo Valenzuela Puelma|Paintings in the Museo de Arte Contemporáneo, Santiago, Chile|Paintings of nude sitting male people",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "between 1880 and 1885<div style=\"display: none;\">date QS:P571,+1880-00-00T00:00:00Z/8,P1319,+1880-00-00T00:00:00Z/9,P1326,+1885-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "33392120": {
+        "pageid": 33392120,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - Copia de 'La Segadora' de Jules Breton.jpg",
+        "index": 19,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 1802,
+            "height": 3439,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Valenzuela_Puelma_-_Copia_de_%27La_Segadora%27_de_Jules_Breton.jpg/960px-Valenzuela_Puelma_-_Copia_de_%27La_Segadora%27_de_Jules_Breton.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Valenzuela_Puelma_-_Copia_de_%27La_Segadora%27_de_Jules_Breton.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_Copia_de_%27La_Segadora%27_de_Jules_Breton.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<i>La segadora</i>, copia del cuadro homónimo de <a href=\"https://es.wikipedia.org/wiki/Jules_Breton\" class=\"extiw\" title=\"es:Jules Breton\">Jules Breton</a></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Taken with Canon PowerShot SX230 HS|Museo Municipal de Bellas Artes de Valparaíso|Self-published work|PD-Art (PD-old-auto)|PD-old-100|CC-PD-Mark|Paintings without Wikidata item|Paintings of barefoot women|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "42100545": {
+        "pageid": 42100545,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - El borrachito -ost 49x38 fRF1.1.jpg",
+        "index": 15,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2733,
+            "height": 3121,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Valenzuela_Puelma_-_El_borrachito_-ost_49x38_fRF1.1.jpg/960px-Valenzuela_Puelma_-_El_borrachito_-ost_49x38_fRF1.1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/24/Valenzuela_Puelma_-_El_borrachito_-ost_49x38_fRF1.1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_El_borrachito_-ost_49x38_fRF1.1.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\">El borrachito</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Colección Mac Kellar|PD-old-100-expired|Self-published work|PD-Art (PD-old-auto-expired)|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "before 1909<div style=\"display: none;\">date QS:P571,+1909-00-00T00:00:00Z/7,P1326,+1909-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "Foto tomada por Rodrigo Fernández el 23.04.2015 en la <a href=\"https://es.wikipedia.org/wiki/Santa_Rosa_de_Apoquindo\" class=\"extiw\" title=\"es:Santa Rosa de Apoquindo\">Casa Museo Santa Rosa de Apoquindo</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "42100548": {
+        "pageid": 42100548,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - El borrachito -ost 49x38 fRF2.jpg",
+        "index": 12,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2876,
+            "height": 3910,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Valenzuela_Puelma_-_El_borrachito_-ost_49x38_fRF2.jpg/960px-Valenzuela_Puelma_-_El_borrachito_-ost_49x38_fRF2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Valenzuela_Puelma_-_El_borrachito_-ost_49x38_fRF2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_El_borrachito_-ost_49x38_fRF2.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\">El borrachito</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Colección Mac Kellar|PD-old-100-expired|Self-published work|PD-Art (PD-old-auto-expired)|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "before 1909<div style=\"display: none;\">date QS:P571,+1909-00-00T00:00:00Z/7,P1326,+1909-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "Foto tomada por Rodrigo Fernández el 23.04.2015 en la <a href=\"https://es.wikipedia.org/wiki/Santa_Rosa_de_Apoquindo\" class=\"extiw\" title=\"es:Santa Rosa de Apoquindo\">Casa Museo Santa Rosa de Apoquindo</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "33392118": {
+        "pageid": 33392118,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - La juventud tentada por los vicios.jpg",
+        "index": 7,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2156,
+            "height": 3054,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Valenzuela_Puelma_-_La_juventud_tentada_por_los_vicios.jpg/960px-Valenzuela_Puelma_-_La_juventud_tentada_por_los_vicios.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Valenzuela_Puelma_-_La_juventud_tentada_por_los_vicios.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_La_juventud_tentada_por_los_vicios.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<i>La juventud tentada por los vicios</i></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Taken with Canon PowerShot SX230 HS|Museo Municipal de Bellas Artes de Valparaíso|Self-published work|PD-Art (PD-old-auto)|Artworks with Wikidata item|PD-old-100|CC-PD-Mark|Artworks with Wikidata item missing genre|Artworks digital representation of 2D work|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "until 1909<div style=\"display: none;\">date QS:P,+1909-00-00T00:00:00Z/7,P582,+1909-00-00T00:00:00Z/9</div> <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q109942288#P571\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "33392119": {
+        "pageid": 33392119,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - La juventud tentada por los vicios -detalle.jpg",
+        "index": 20,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 3000,
+            "height": 4000,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Valenzuela_Puelma_-_La_juventud_tentada_por_los_vicios_-detalle.jpg/960px-Valenzuela_Puelma_-_La_juventud_tentada_por_los_vicios_-detalle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Valenzuela_Puelma_-_La_juventud_tentada_por_los_vicios_-detalle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_La_juventud_tentada_por_los_vicios_-detalle.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<i>La juventud tentada por los vicios</i>, detalle</div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Taken with Canon PowerShot SX230 HS|Museo Municipal de Bellas Artes de Valparaíso|Self-published work|PD-Art (PD-old-auto)|PD-old-100|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "33391554": {
+        "pageid": 33391554,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - Retrato de Enrique del Campo -1894 03.jpg",
+        "index": 23,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2984,
+            "height": 2363,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Valenzuela_Puelma_-_Retrato_de_Enrique_del_Campo_-1894_03.jpg/960px-Valenzuela_Puelma_-_Retrato_de_Enrique_del_Campo_-1894_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Valenzuela_Puelma_-_Retrato_de_Enrique_del_Campo_-1894_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_Retrato_de_Enrique_del_Campo_-1894_03.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<i>Retrato de Enrique del Campo</i></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Taken with Canon PowerShot SX230 HS|1862 births|1905 deaths|Museo Municipal de Bellas Artes de Valparaíso|PD-old-100-expired|Self-published work|PD-Art (PD-old-auto-expired)|Images with extracted images|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1894<div style=\"display: none;\">date QS:P571,+1894-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "33391556": {
+        "pageid": 33391556,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - Retrato de Enrique del Campo -1894 detalle.jpg",
+        "index": 21,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 3000,
+            "height": 4000,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Valenzuela_Puelma_-_Retrato_de_Enrique_del_Campo_-1894_detalle.jpg/960px-Valenzuela_Puelma_-_Retrato_de_Enrique_del_Campo_-1894_detalle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Valenzuela_Puelma_-_Retrato_de_Enrique_del_Campo_-1894_detalle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_Retrato_de_Enrique_del_Campo_-1894_detalle.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<i>Retrato de Enrique del Campo</i>, detalle</div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "1862 births|1905 deaths|Museo Municipal de Bellas Artes de Valparaíso|PD-old-100-expired|Self-published work|PD-Art (PD-old-auto-expired)|Extracted images|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1894<div style=\"display: none;\">date QS:P571,+1894-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "33391555": {
+        "pageid": 33391555,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - Retrato de M. del Campo -1897.jpg",
+        "index": 17,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2842,
+            "height": 3500,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Valenzuela_Puelma_-_Retrato_de_M._del_Campo_-1897.jpg/960px-Valenzuela_Puelma_-_Retrato_de_M._del_Campo_-1897.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/23/Valenzuela_Puelma_-_Retrato_de_M._del_Campo_-1897.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_Retrato_de_M._del_Campo_-1897.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<i>Retrato de M. del Campo</i></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Taken with Canon PowerShot SX230 HS|Museo Municipal de Bellas Artes de Valparaíso|PD-old-100-expired|Self-published work|PD-Art (PD-old-auto-expired)|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1897<div style=\"display: none;\">date QS:P571,+1897-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "40763996": {
+        "pageid": 40763996,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - Retrato del pintor Giovanni Mochi 70x55 f2.JPG",
+        "index": 22,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 2287,
+            "height": 3046,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Valenzuela_Puelma_-_Retrato_del_pintor_Giovanni_Mochi_70x55_f2.JPG/960px-Valenzuela_Puelma_-_Retrato_del_pintor_Giovanni_Mochi_70x55_f2.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/02/Valenzuela_Puelma_-_Retrato_del_pintor_Giovanni_Mochi_70x55_f2.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_Retrato_del_pintor_Giovanni_Mochi_70x55_f2.JPG",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<i>Retrato del pintor Giovanni Mochi</i></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Giovanni Mochi|PD-old-100-expired|Self-published work|PD-Art (PD-old-auto-expired)|Artworks with known accession number|CC-PD-Mark|19th-century portrait paintings in Chile|Paintings without Wikidata item|1880s portrait paintings from Chile|Portrait paintings in the Museo Nacional de Bellas Artes (Chile)|Paintings by Alfredo Valenzuela Puelma|1885 oil on canvas paintings in Chile",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1885<div style=\"display: none;\">date QS:P571,+1885-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Roferbia&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Roferbia (page does not exist)\">Rodrigo Fernández</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "42100547": {
+        "pageid": 42100547,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - Ser muy querido -1907 ost 87x98 fRF1.1.jpg",
+        "index": 18,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 3099,
+            "height": 2901,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Valenzuela_Puelma_-_Ser_muy_querido_-1907_ost_87x98_fRF1.1.jpg/960px-Valenzuela_Puelma_-_Ser_muy_querido_-1907_ost_87x98_fRF1.1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/7/74/Valenzuela_Puelma_-_Ser_muy_querido_-1907_ost_87x98_fRF1.1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_Ser_muy_querido_-1907_ost_87x98_fRF1.1.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\">Ser muy querido</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Colección Mac Kellar|PD-old-100-expired|Self-published work|PD-Art (PD-old-auto-expired)|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1907<div style=\"display: none;\">date QS:P571,+1907-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "Foto tomada por Rodrigo Fernández el 23.04.2015 en la <a href=\"https://es.wikipedia.org/wiki/Santa_Rosa_de_Apoquindo\" class=\"extiw\" title=\"es:Santa Rosa de Apoquindo\">Casa Museo Santa Rosa de Apoquindo</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      },
+      "42100549": {
+        "pageid": 42100549,
+        "ns": 6,
+        "title": "File:Valenzuela Puelma - Ser muy querido -1907 ost 87x98 fRF2.jpg",
+        "index": 16,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "width": 3988,
+            "height": 2984,
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Valenzuela_Puelma_-_Ser_muy_querido_-1907_ost_87x98_fRF2.jpg/960px-Valenzuela_Puelma_-_Ser_muy_querido_-1907_ost_87x98_fRF2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Valenzuela_Puelma_-_Ser_muy_querido_-1907_ost_87x98_fRF2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Valenzuela_Puelma_-_Ser_muy_querido_-1907_ost_87x98_fRF2.jpg",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\">Ser muy querido</div></div>",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Colección Mac Kellar|PD-old-100-expired|Self-published work|PD-Art (PD-old-auto-expired)|CC-PD-Mark|Paintings without Wikidata item|Paintings by Alfredo Valenzuela Puelma",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Artist": {
+                "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Alfredo_Valenzuela_Puelma\" class=\"extiw\" title=\"w:en:Alfredo Valenzuela Puelma\"><span title=\"Chilean painter (1856-1909)\">Alfredo Valenzuela Puelma</span></a></bdi>",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "1907<div style=\"display: none;\">date QS:P571,+1907-00-00T00:00:00Z/9</div>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "Foto tomada por Rodrigo Fernández el 23.04.2015 en la <a href=\"https://es.wikipedia.org/wiki/Santa_Rosa_de_Apoquindo\" class=\"extiw\" title=\"es:Santa Rosa de Apoquindo\">Casa Museo Santa Rosa de Apoquindo</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ]
+      }
+    }
+  }
+}

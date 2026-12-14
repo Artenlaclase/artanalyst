@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:art_analyst_app/data/services/open_museum_search_service.dart';
 import 'package:art_analyst_shared/shared.dart';
@@ -16,6 +17,8 @@ Map<String, dynamic> page({
   String copyrighted = 'False',
   String restrictions = '',
   String attributionRequired = 'false',
+  String categories = '',
+  String categorySource = 'commons-categories',
 }) {
   return {
     'pageid': 42,
@@ -35,6 +38,7 @@ Map<String, dynamic> page({
           'Copyrighted': {'value': copyrighted},
           'Restrictions': {'value': restrictions},
           'AttributionRequired': {'value': attributionRequired},
+          'Categories': {'value': categories, 'source': categorySource},
           'Credit': {'value': 'Colección de prueba'},
         },
       },
@@ -45,7 +49,8 @@ Map<String, dynamic> page({
 OpenMuseumSearchService service(Map<String, dynamic> item) =>
     OpenMuseumSearchService(get: (uri) async {
       expect(uri.host, 'commons.wikimedia.org');
-      return http.Response(jsonEncode({'query': {'pages': {'42': item}}}), 200);
+      return http.Response(jsonEncode({'query': {'pages': {'42': item}}}), 200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
     });
 
 void main() {
@@ -85,6 +90,68 @@ void main() {
       expect(result.artworks, isEmpty);
       expect(result.images, isEmpty);
       expect(result.publicDomainCount, 0);
+    });
+  }
+
+  // Regresión B2.1: respuestas reales obtenidas por el titular el 13/12/2026.
+  test('Los 24 registros reales con CC-PD-Mark y sin LicenseUrl son elegibles', () async {
+    final raw = await File('test/features/catalog/services/fixtures/'
+        'wikimedia_valenzuela_puelma.json').readAsString();
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+    final pages = data['query']['pages'] as Map<String, dynamic>;
+    expect(pages, hasLength(24));
+    // Verificar cada registro antes del límite y la deduplicación por título.
+    for (final entry in pages.entries) {
+      final item = entry.value as Map<String, dynamic>;
+      final result = await service(item).search(query: 'Alfredo Valenzuela Puelma');
+      expect(result.artworks, hasLength(1), reason: entry.key);
+      final image = result.images['live-wiki-${entry.key}']!;
+      expect(image.licenseType, LicenseType.publicDomainMark);
+      expect(image.licenseUri, pdm);
+      expect(image.semaphoreColor, LicenseSemaphore.green);
+      expect(image.attributionText, contains('CC-PD-Mark'));
+    }
+    // La respuesta agrupada conserva el funcionamiento habitual del buscador.
+    final sut = OpenMuseumSearchService(get: (_) async => http.Response(
+      raw, 200, headers: {'content-type': 'application/json; charset=utf-8'}));
+    final result = await sut.search(query: 'Alfredo Valenzuela Puelma', limit: 24);
+    expect(result.artworks, isNotEmpty);
+    expect(result.images, contains('live-wiki-10660429'));
+    expect(result.images, contains('live-wiki-14670166'));
+    expect(result.publicDomainCount, result.artworks.length);
+  });
+
+  test('PDM con nombre completo de Creative Commons se reconoce', () async {
+    final result = await service(page(uri: pdm,
+      label: 'Creative Commons Public Domain Mark 1.0',
+      usage: 'Public domain', code: 'pd')).search(query: 'Arte');
+    expect(result.images['live-wiki-42']?.licenseType, LicenseType.publicDomainMark);
+  });
+
+  Map<String, dynamic> categoryPage({String uri = '', String label = 'Public domain',
+    String usage = 'Public domain', String code = 'pd', String copyrighted = 'False',
+    String attribution = 'false', String restrictions = '', String categories = 'CC-PD-Mark',
+    String categorySource = 'commons-categories'}) => page(uri: uri, label: label,
+      usage: usage, code: code, copyrighted: copyrighted, attributionRequired: attribution,
+      restrictions: restrictions, categories: categories, categorySource: categorySource);
+
+  final categoryRejected = <String, Map<String, dynamic>>{
+    'sin marca PDM': categoryPage(categories: 'PD-old-100-expired'),
+    'categoría parecida pero no exacta': categoryPage(categories: 'Not-CC-PD-Mark'),
+    'procedencia de categoría no acreditada': categoryPage(categorySource: 'other'),
+    'código territorial junto a PDM': categoryPage(code: 'pd-us'),
+    'uso contradictorio junto a PDM': categoryPage(usage: 'CC BY-NC 4.0'),
+    'copyright desconocido junto a PDM': categoryPage(copyrighted: ''),
+    'copyright declarado junto a PDM': categoryPage(copyrighted: 'True'),
+    'atribución requerida junto a PDM': categoryPage(attribution: 'true'),
+    'restricción junto a PDM': categoryPage(restrictions: 'restriction-personality'),
+    'URI explícita impostora junto a PDM': categoryPage(uri: 'https://example.org/pdm'),
+  };
+  for (final entry in categoryRejected.entries) {
+    test('La marca no permite publicar ${entry.key}', () async {
+      final result = await service(entry.value).search(query: 'Arte');
+      expect(result.artworks, isEmpty);
+      expect(result.images, isEmpty);
     });
   }
 

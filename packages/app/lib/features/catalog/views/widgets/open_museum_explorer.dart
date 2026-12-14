@@ -42,7 +42,7 @@ class _OpenMuseumExplorerState extends State<OpenMuseumExplorer> {
         const Padding(
           padding: EdgeInsets.only(bottom: 12),
           child: Text(
-            'Fuente activa: Wikimedia Commons (CC0/PDM acreditado). '
+            'Fuente activa: Wikimedia Commons (CC0/PDM según metadatos). '
             'Consulta directa al V&A suspendida mientras se verifican sus permisos.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12),
@@ -255,7 +255,7 @@ class _OpenMuseumExplorerState extends State<OpenMuseumExplorer> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Todas estas opciones cargan obras 100% libres de derechos desde museos abiertos:',
+                      'Explora reproducciones declaradas de dominio público o CC0 por la fuente. La disponibilidad depende de sus metadatos.',
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.35,
