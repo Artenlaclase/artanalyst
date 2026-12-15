@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:art_analyst_shared/shared.dart';
 import 'package:art_analyst_app/features/licensing/widgets/license_badge.dart';
@@ -15,6 +17,88 @@ class ArtworkCard extends StatelessWidget {
     this.image,
     required this.onTap,
   });
+
+  /// Shared sizing policy for the curated catalog and open museum grids.
+  /// The image keeps its 60% share; reserve enough height for the remaining
+  /// 40%, including wrapped metadata, text scaling and the analysis action.
+  static SliverGridDelegateWithFixedCrossAxisCount gridDelegate(
+    BuildContext context, {
+    required double availableWidth,
+    required Iterable<Artwork> artworks,
+  }) {
+    final columns = availableWidth > 1200
+        ? 4
+        : availableWidth > 850
+            ? 3
+            : availableWidth > 550
+                ? 2
+                : 1;
+    final aspectRatio = columns == 1 ? 0.95 : columns == 2 ? 0.82 : 0.76;
+    const spacing = 16.0;
+    final tileWidth = (availableWidth - spacing * (columns - 1)) / columns;
+    final direction = Directionality.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final margin = (CardTheme.of(context).margin ?? const EdgeInsets.all(4))
+        .resolve(direction);
+    final bodyWidth = math.max(1.0, tileWidth - margin.horizontal - 28);
+    final defaultStyle = Theme.of(context).textTheme.bodyMedium ??
+        const TextStyle(fontSize: 14);
+
+    double textHeight(String text, TextStyle style, double width, {int? maxLines}) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: defaultStyle.merge(style)),
+        textDirection: direction,
+        textScaler: scaler,
+        locale: Localizations.maybeLocaleOf(context),
+        maxLines: maxLines,
+        ellipsis: maxLines == null ? null : '…',
+      )..layout(maxWidth: math.max(1.0, width));
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    final actionHeight = math.max(18.0, textHeight(
+      'Analizar con Panofsky',
+      const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+      bodyWidth - 26,
+    ));
+    var maxDetails = 0.0;
+    for (final artwork in artworks) {
+      var details = 20.0 + 12.0 + actionHeight; // padding and safety gap
+      if (artwork.department != null && artwork.department!.isNotEmpty) {
+        details += 11 + textHeight(artwork.department!,
+          const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+          bodyWidth - 16,
+        );
+      }
+      details += textHeight(artwork.title,
+        const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, height: 1.25),
+        bodyWidth, maxLines: 2,
+      );
+      details += 5 + textHeight(artwork.artistName ?? 'Artista desconocido',
+        const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        bodyWidth, maxLines: 1,
+      );
+      if (artwork.dateDisplay != null) {
+        details += 2 + textHeight(artwork.dateDisplay!,
+          const TextStyle(fontSize: 12.5), bodyWidth,
+        );
+      }
+      maxDetails = math.max(maxDetails, details);
+    }
+    final scaledMinimum = 460.0 + math.max(0.0, scaler.scale(1) - 1) * 300;
+    final tileHeight = math.max(
+      math.max(tileWidth / aspectRatio, scaledMinimum),
+      maxDetails / 0.4 + margin.vertical,
+    ).ceilToDouble();
+    return SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: columns,
+      mainAxisExtent: tileHeight,
+      crossAxisSpacing: spacing,
+      mainAxisSpacing: spacing,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +172,13 @@ class ArtworkCard extends StatelessWidget {
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('Ver en web oficial', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                Flexible(
+                                  child: Text(
+                                    'Ver en web oficial',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
                                 SizedBox(width: 4),
                                 Icon(Icons.open_in_new_rounded, size: 10, color: Colors.white),
                               ],
@@ -98,38 +188,42 @@ class ArtworkCard extends StatelessWidget {
                       ),
                     ),
 
-                  // Semáforo Badge at top-right
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: LicenseBadge(
-                      semaphore: semaphore,
-                      licenseType: licenseType,
-                      attributionText: image?.attributionText,
-                      officialSourceUrl: artwork.officialUrl,
-                      institutionName: artwork.source.toUpperCase(),
-                      compact: true,
-                    ),
-                  ),
-
-                  // Museum Source Tag at top-left
+                  // Both badges share the available width. At larger text
+                  // scales they wrap onto separate lines instead of overlapping.
                   Positioned(
                     top: 10,
                     left: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.7),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        artwork.source.toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                    right: 10,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            artwork.source.toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                      ),
+                        LicenseBadge(
+                          semaphore: semaphore,
+                          licenseType: licenseType,
+                          attributionText: image?.attributionText,
+                          officialSourceUrl: artwork.officialUrl,
+                          institutionName: artwork.source.toUpperCase(),
+                          compact: true,
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -203,14 +297,17 @@ class ArtworkCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Analizar con Panofsky',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Text(
+                            'Analizar con Panofsky',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Icon(
                           Icons.arrow_forward_rounded,
                           size: 18,

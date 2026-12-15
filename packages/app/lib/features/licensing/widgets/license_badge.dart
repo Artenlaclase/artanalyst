@@ -82,13 +82,15 @@ class LicenseBadge extends StatelessWidget {
               children: [
                 Icon(_getIcon(), size: compact ? 14 : 16, color: color),
                 const SizedBox(width: 6),
-                Text(
-                  compact ? licenseType.code : semaphore.label,
-                  style: TextStyle(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                    fontSize: compact ? 11 : 12,
-                    letterSpacing: 0.2,
+                Flexible(
+                  child: Text(
+                    compact ? licenseType.code : semaphore.label,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                      fontSize: compact ? 11 : 12,
+                      letterSpacing: 0.2,
+                    ),
                   ),
                 ),
                 if (!compact) ...[

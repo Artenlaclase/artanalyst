@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:art_analyst_shared/shared.dart';
+import '../repositories/artwork_repository.dart';
 
 /// Resultado agrupado de una búsqueda en vivo en APIs abiertas de museos.
 class OpenMuseumSearchResult {
@@ -187,18 +188,99 @@ class OpenMuseumSearchService {
       return aRank.compareTo(bRank);
     });
 
+    // Agrupar únicamente familias de reproducciones documentadas. No inferir
+    // identidad de obra por título, fecha desconocida o similitud del nombre.
+    final grouped = <String, List<_RemoteItem>>{};
+    for (final item in combined) {
+      final key = item.workKey;
+      if (key != null) grouped.putIfAbsent(key, () => []).add(item);
+    }
+    final representatives = <String, _RemoteItem>{};
+    for (final entry in grouped.entries) {
+      final members = entry.value;
+      members.sort((a, b) {
+        final rank = a.curatorialRank.compareTo(b.curatorialRank);
+        if (rank != 0) return rank;
+        return a.artwork.id.compareTo(b.artwork.id);
+      });
+      representatives[entry.key] = members.first;
+    }
+    // La obra ya fue curada y su JPEG verificado en UX-06. Reutilizar su
+    // propia ficha, licencia y crédito; nunca adjudicar su JPEG a otra fuente.
+    Artwork? localStarry;
+    ArtworkImage? localStarryImage;
+    if (grouped.containsKey('moma-79802')) {
+      final repository = ArtworkRepository(enableRemoteBackend: false);
+      const id = 'a1100000-0000-0000-0000-000000000011';
+      final localImages = await repository.fetchPrimaryImages();
+      final image = localImages[id];
+      if (image != null && image.canDisplayDirectly &&
+          image.semaphoreColor == LicenseSemaphore.green &&
+          image.imageUrl == 'assets/images/starry_night.jpg') {
+        for (final artwork in await repository.fetchArtworks()) {
+          if (artwork.id == id) {
+            localStarry = artwork;
+            localStarryImage = image;
+            break;
+          }
+        }
+      }
+    }
     final artworks = <Artwork>[];
     final images = <String, ArtworkImage>{};
-    final seenTitles = <String>{};
+    final seenIds = <String>{};
+    final seenFiles = <String>{};
+    final seenWorks = <String>{};
+    final variants = <String, Set<String>>{};
+    for (final item in combined) {
+      final key = item.variantKey;
+      if (key != null) {
+        variants.putIfAbsent(key, () => <String>{}).add(
+            item.exactFileKey ?? item.artwork.id);
+      }
+    }
     int pdCount = 0;
     int ccCount = 0;
 
-    for (final item in combined) {
-      final dedupeKey = item.legacyDedupeKey;
-      if (seenTitles.contains(dedupeKey)) continue;
-      seenTitles.add(dedupeKey);
-
-      artworks.add(item.artwork);
+    for (final originalItem in combined) {
+      if (artworks.length >= limit) break;
+      final workKey = originalItem.workKey;
+      if (workKey != null && !seenWorks.add(workKey)) continue;
+      if (workKey == 'moma-79802' && localStarry != null && localStarryImage != null) {
+        artworks.add(localStarry.copyWith(
+          department: 'Catálogo · imagen local',
+          description: '${localStarry.description ?? ""} '
+              'Reproducción local del catálogo; se conserva su propia atribución.',
+        ));
+        images[localStarry.id] = localStarryImage;
+        seenIds.add(localStarry.id);
+        pdCount++;
+        continue;
+      }
+      final item = representatives[workKey] ?? originalItem;
+      if (!seenIds.add(item.artwork.id)) continue;
+      // Un hash idéntico acredita coincidencia de archivo, no de obra.
+      // Si hay discrepancias editoriales o de crédito, conservar ambos registros.
+      final fileKey = item.exactFileKey;
+      if (fileKey != null && !seenFiles.add(fileKey)) continue;
+      final possibleVariant = (variants[item.variantKey]?.length ?? 0) > 1;
+      final memberCount = grouped[workKey]?.length ?? 0;
+      final artwork = memberCount > 1
+          ? item.artwork.copyWith(
+              department: 'Reproducciones agrupadas',
+              description: '$memberCount reproducciones identificadas de la misma '
+                  'obra en esta búsqueda; se muestra una ficha representativa. '
+                  '${item.artwork.description ?? ""}',
+            )
+          : possibleVariant && !item.isDetail
+          ? item.artwork.copyWith(
+              department: 'Posible variante',
+              description: 'Coinciden título, autor declarado y fecha con otro '
+                  'registro. No se ha confirmado que sea la misma pintura. '
+                  '${item.artwork.description ?? ""}',
+            )
+          : item.artwork;
+      artworks.add(artwork);
       images[item.artwork.id] = item.image;
       if (item.image.semaphoreColor == LicenseSemaphore.green) {
         pdCount++;
@@ -237,7 +319,7 @@ class OpenMuseumSearchService {
         'gsrlimit': (limit + 8).toString(), // pedimos margen para filtrar licencias estrictamente
         'gsrsearch': searchTerms,
         'prop': 'imageinfo',
-        'iiprop': 'url|extmetadata|size|mime',
+        'iiprop': 'url|extmetadata|size|mime|sha1',
         'iiurlwidth': '960',
         'format': 'json',
         'origin': '*',
@@ -280,18 +362,48 @@ class OpenMuseumSearchService {
         final licenseUri = ext['LicenseUrl']?['value']?.toString() ?? '';
         final usageTerms = _stripHtml(ext['UsageTerms']?['value']?.toString() ?? '');
 
-        final cleanedFromFile = _parseTitleAndArtistFromFilename(rawFileTitle);
+        final fileTitle = _titleFromFilename(rawFileTitle);
         final rawObjectName = ext['ObjectName']?['value']?.toString() ?? '';
-        final metaObjectName = _stripHtml(rawObjectName);
-        final metaArtist = _stripHtml(ext['Artist']?['value']?.toString() ?? '');
-        final metaDate = _creationDate(ext['DateTimeOriginal']);
+        final rawArtist = ext['Artist']?['value']?.toString() ?? '';
+        final metaArtist = _visibleMetadata(rawArtist);
+        final sourceDate = _creationDate(ext['DateTimeOriginal']);
         final metaDesc = _stripHtml(ext['ImageDescription']?['value']?.toString() ?? '');
         final metaCredit = _stripHtml(ext['Credit']?['value']?.toString() ?? '');
 
-        // Conservamos la clave anterior: esta fase no agrupa ni elimina obras.
-        final legacyTitle = _pickBestTitle(metaObjectName, cleanedFromFile.title);
-        final title = _pickBestTitle(_displayTitle(rawObjectName), cleanedFromFile.title);
-        final artist = _pickBestArtist(metaArtist, cleanedFromFile.artist, query);
+        final sourceTitle = _pickBestTitle(_displayTitle(rawObjectName), fileTitle);
+        final artist = _declaredArtist(metaArtist, ext['Artist']);
+        final isDetail = _isDeclaredDetail(sourceTitle, rawFileTitle);
+        final authorNote = artist == 'Autoría no verificada'
+            ? 'Autoría no verificada en los metadatos de la ficha. '
+            : 'Autoría según la ficha de Wikimedia; no constituye una verificación museográfica independiente. ';
+        final detailNote = isDetail
+            ? 'Detalle o recorte declarado en el título o nombre de archivo; no representa necesariamente la composición completa. '
+            : '';
+        final hash = _validSha1(info['sha1']);
+        final family = isDetail ? null : _documentedFamily(rawFileTitle, artist, sourceDate);
+        const unknownDate = 'Fecha de creación no verificada';
+        final isGettyIrises = family?.key == 'getty-90.pa.20';
+        final isYellowVase = !isDetail && artist.toLowerCase() == 'vincent van gogh' &&
+            rawFileTitle.replaceAll('_', ' ').trim().toLowerCase() == 'vangogh-irises 3.jpg' &&
+            (sourceDate == '1890' || sourceDate == unknownDate || sourceDate.endsWith(' de 1890'));
+        final title = isGettyIrises ? 'Lirios' :
+            isYellowVase ? 'Lirios en jarrón (fondo amarillo)' : sourceTitle;
+        final metaDate = sourceDate == unknownDate && isGettyIrises ? '1889' :
+            sourceDate == unknownDate && isYellowVase ? '1890' : sourceDate;
+        final dateNote = sourceDate == unknownDate && isGettyIrises
+            ? 'Fecha documentada por J. Paul Getty Museum, inventario 90.PA.20. '
+            : sourceDate == unknownDate && isYellowVase
+                ? 'Fecha documentada por Van Gogh Museum, s0050V1962. ' : '';
+        // La tarjeta puede reintentar el original del mismo archivo. Limitar
+        // memoria y tráfico: no descargar originales gigantes como respaldo.
+        final originalUrl = info['url']?.toString();
+        final originalUri = Uri.tryParse(originalUrl ?? '');
+        final bytes = (info['size'] as num?)?.toInt();
+        final safeOriginal = originalUri != null &&
+            originalUri.scheme == 'https' && originalUri.host == 'upload.wikimedia.org' &&
+            bytes != null && bytes > 0 && bytes <= 8 * 1024 * 1024 &&
+            width != null && height != null && width * height <= 16000000 &&
+            (mime == 'image/jpeg' || mime == 'image/png' || mime == 'image/webp');
         final officialUrl = info['descriptionurl']?.toString() ??
             'https://commons.wikimedia.org/wiki/File:${Uri.encodeComponent(rawFileTitle)}';
 
@@ -320,11 +432,11 @@ class OpenMuseumSearchService {
           dateDisplay: metaDate,
           medium: 'Obra de archivo museográfico abierto',
           dimensions: (width != null && height != null) ? '$width × $height px (archivo digital)' : null,
-          description: metaDesc.isNotEmpty
+          description: '$detailNote$authorNote$dateNote${metaDesc.isNotEmpty
               ? _truncate(metaDesc, 260)
-              : 'Obra obtenida en tiempo real desde colecciones en acceso abierto de Wikimedia Commons ($licenseLabel).',
+              : 'Obra obtenida en tiempo real desde colecciones en acceso abierto de Wikimedia Commons ($licenseLabel).'}',
           officialUrl: officialUrl,
-          department: 'Museo Abierto',
+          department: isDetail ? 'Detalle declarado' : 'Museo Abierto',
         );
 
         final attribution = [
@@ -338,7 +450,7 @@ class OpenMuseumSearchService {
         final image = ArtworkImage(
           id: 'img-wiki-$pageId',
           artworkId: artworkId,
-          imageUrl: thumbUrl,
+          imageUrl: safeOriginal ? originalUrl : thumbUrl,
           thumbnailUrl: thumbUrl,
           licenseType: evaluation.licenseType,
           licenseUri: evaluation.licenseType.uri,
@@ -349,9 +461,17 @@ class OpenMuseumSearchService {
           height: height,
         );
 
-        results.add(_RemoteItem(artwork: artwork, image: image,
-            legacyDedupeKey: '${legacyTitle.toLowerCase()}|${artwork.source}'));
-        if (results.length >= limit) break;
+        results.add(_RemoteItem(
+          artwork: artwork,
+          image: image,
+          sha1: hash,
+          isDetail: isDetail,
+          credit: metaCredit,
+          declaredTitle: _displayTitle(rawObjectName).isNotEmpty,
+          workKey: family?.key,
+          curatorialRank: family?.rank ?? 0,
+        ));
+        // Aplicar el límite después de deduplicar, aprovechando el margen de la consulta.
       }
 
       return results;
@@ -528,6 +648,24 @@ class OpenMuseumSearchService {
         .replaceFirst(RegExp(r'^before\s+', caseSensitive: false), 'Antes de ')
         .replaceFirst(RegExp(r'^after\s+', caseSensitive: false), 'Después de ')
         .replaceFirst(RegExp(r'^(circa|c\.)\s*', caseSensitive: false), 'c. ');
+    // P571 acredita creación: conservar también mes y día explícitos.
+    // Nunca convertir una fecha EXIF ni extraer un año de texto libre.
+    const months = <String, String>{
+      'january': 'enero', 'february': 'febrero', 'march': 'marzo',
+      'april': 'abril', 'may': 'mayo', 'june': 'junio',
+      'july': 'julio', 'august': 'agosto', 'september': 'septiembre',
+      'october': 'octubre', 'november': 'noviembre', 'december': 'diciembre',
+    };
+    final precise = RegExp(r'^(c\. )?(?:(\d{1,2}) )?([a-z]+) (\d{4})$',
+        caseSensitive: false).firstMatch(value);
+    if (precise != null) {
+      final month = months[precise[3]!.toLowerCase()];
+      final dayText = precise[2];
+      final day = dayText == null ? null : int.tryParse(dayText);
+      if (month != null && (dayText == null || (day != null && day >= 1 && day <= 31))) {
+        return '${precise[1] ?? ""}${dayText == null ? "" : "$day de "}$month de ${precise[4]}';
+      }
+    }
     // Mantener los intervalos y alternativas; no extraer un año arbitrario.
     final year = r'\d{4}';
     final range = '$year(?:[–-]$year)?';
@@ -537,7 +675,7 @@ class OpenMuseumSearchService {
     return value;
   }
 
-  _ParsedFile _parseTitleAndArtistFromFilename(String filename) {
+  String _titleFromFilename(String filename) {
     var clean = filename.replaceAll(RegExp(r'\.(jpg|jpeg|png|webp)$', caseSensitive: false), '');
     clean = clean.replaceAll('_', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
     // Quitar sufijos frecuentes de archivos de museos
@@ -545,9 +683,9 @@ class OpenMuseumSearchService {
 
     final parts = clean.split(RegExp(r'\s+[-–]\s+'));
     if (parts.length >= 2) {
-      return _ParsedFile(artist: parts[0].trim(), title: parts.sublist(1).join(' - ').trim());
+      return parts.sublist(1).join(' - ').trim();
     }
-    return _ParsedFile(artist: '', title: clean);
+    return clean;
   }
 
   String _pickBestTitle(String metaTitle, String fileTitle) {
@@ -558,14 +696,82 @@ class OpenMuseumSearchService {
     return 'Obra sin título';
   }
 
-  String _pickBestArtist(String metaArtist, String fileArtist, String query) {
-    if (metaArtist.isNotEmpty && metaArtist.length <= 60 && !metaArtist.toLowerCase().contains('unknown')) {
-      return metaArtist;
+  String _declaredArtist(String value, dynamic field) {
+    // La consulta, el nombre de archivo y el fotógrafo no prueban la autoría.
+    if (field is! Map || field['source'] != 'commons-desc-page' ||
+        value.isEmpty || value.length > 160 ||
+        RegExp(r'\b(unknown|desconocid[oa]|unidentified|unbekannt|inconnu|anonymous|anónim[oa])\b',
+            caseSensitive: false).hasMatch(value)) {
+      return 'Autoría no verificada';
     }
-    if (fileArtist.isNotEmpty && fileArtist.length <= 60) {
-      return fileArtist;
+    // No borrar calificadores como «atribuido a», «taller de» o «after».
+    return value;
+  }
+
+  bool _isDeclaredDetail(String title, String filename) {
+    final explicit = RegExp(
+      r'(?:^|[\s,(:_–-])(?:detalle|detail|détail|ausschnitt|recorte|cropped)(?:[\s,):_–.-]|$)',
+      caseSensitive: false,
+    );
+    return explicit.hasMatch(title) || explicit.hasMatch(filename);
+  }
+
+  // Registro curatorial de familias comprobadas por nombre EXACTO de archivo,
+  // autor declarado y referencia de inventario/colección. No es una regla
+  // global de equivalencia de títulos. Los detalles quedan fuera.
+  _DocumentedFamily? _documentedFamily(String filename, String artist, String date) {
+    final file = filename.replaceAll('_', ' ').replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
+    final name = artist.trim().toLowerCase();
+    if (name == 'alberto valenzuela llanos') {
+      const marina = 'valenzuela llanos, alberto - marina de valparaiso -ost mmbav frf ';
+      if (file == '${marina}02.jpg') return const _DocumentedFamily('surdoc-51-151', 0);
+      if (file == '${marina}01.jpg') return const _DocumentedFamily('surdoc-51-151', 1);
+      if (file == '${marina}c-marco2.jpg') return const _DocumentedFamily('surdoc-51-151', 2);
+      const paisaje = 'valenzuela llanos, alberto - paisaje -ost mmbav frf ';
+      if (file == '${paisaje}02.jpg') return const _DocumentedFamily('mmbav-paisaje-frf', 0);
+      if (file == '${paisaje}01.jpg') return const _DocumentedFamily('mmbav-paisaje-frf', 1);
+      // Marina de 1903, Mac Kellar, 26.5 × 35 cm: no es SURDOC 51-151.
+      const macMarina = 'valenzuela llanos a - marina 1903 oleo s carton 26.5x35 mk ';
+      if (date == '1903' || date == 'Fecha de creación no verificada') {
+        if (file == '${macMarina}f1.3.jpg') return const _DocumentedFamily('mac-kellar-marina-1903', 0);
+        if (file == '${macMarina}f1.1 framed fc.jpg') return const _DocumentedFamily('mac-kellar-marina-1903', 1);
+      }
+      const mac = 'valenzuela llanos a - paisaje ost 28x37 mk';
+      if (file == '$mac.jpg') return const _DocumentedFamily('mac-kellar-paisaje-28x37', 0);
+      if (file == '$mac framed.jpg') return const _DocumentedFamily('mac-kellar-paisaje-28x37', 1);
     }
-    return query;
+    if (name != 'vincent van gogh' ||
+        (date != '1889' && date != 'Fecha de creación no verificada' &&
+            !date.endsWith(' de 1889'))) return null;
+    const irises = <String, int>{
+      'irises by vincent van gogh in gettycenter.jpg': 0,
+      'vincent van gogh - irises (1889).jpg': 1,
+      'irises-vincent van gogh.jpg': 2,
+      'vincent van gogh irises 1889.jpg': 3,
+      'vincent van gogh - irissen (1889).jpg': 4,
+      'vangoghirises2.jpg': 5,
+      'vangoghirises.jpg': 6,
+      'vangogh-irises 1.jpg': 7,
+      'vincent van gogh – irises.jpg': 8,
+      'vincent willem van gogh 126.jpg': 9,
+      'van gogh - iris (schwertlilien).jpeg': 10,
+    };
+    final rank = irises[file];
+    if (rank != null) return _DocumentedFamily('getty-90.pa.20', rank);
+    const starry = <String>{
+      'vincent van gogh starry night.jpg',
+      'van gogh - starry night - google art project.jpg',
+      'the starry night.jpg',
+      'thestarrynightbyvincentvangogh.jpg',
+      'vangogh-starry night ballance1.jpg',
+    };
+    if (starry.contains(file)) return const _DocumentedFamily('moma-79802', 0);
+    return null;
+  }
+
+  String? _validSha1(dynamic raw) {
+    final hash = raw?.toString().trim().toLowerCase() ?? '';
+    return RegExp(r'^[0-9a-f]{40}$').hasMatch(hash) ? hash : null;
   }
 
   String _truncate(String value, int maxLen) {
@@ -574,19 +780,41 @@ class OpenMuseumSearchService {
   }
 }
 
+class _DocumentedFamily {
+  final String key;
+  final int rank;
+  const _DocumentedFamily(this.key, this.rank);
+}
+
 class _RemoteItem {
   final Artwork artwork;
   final ArtworkImage image;
 
-  final String legacyDedupeKey;
+  final String? sha1;
+  final bool isDetail;
+  final String credit;
+  final bool declaredTitle;
+  final String? workKey;
+  final int curatorialRank;
 
   const _RemoteItem({required this.artwork, required this.image,
-    required this.legacyDedupeKey});
-}
+    required this.sha1, required this.isDetail, required this.credit,
+    required this.declaredTitle, required this.workKey,
+    required this.curatorialRank});
 
-class _ParsedFile {
-  final String artist;
-  final String title;
+  String? get exactFileKey => sha1 == null ? null : jsonEncode([
+    sha1, artwork.title, artwork.artistName, artwork.dateDisplay,
+    isDetail, credit, image.licenseType.name, image.licenseUri,
+  ]);
 
-  const _ParsedFile({required this.artist, required this.title});
+  String? get variantKey {
+    if (isDetail || !declaredTitle || artwork.artistName == null ||
+        artwork.artistName == 'Autoría no verificada' ||
+        artwork.dateDisplay == null ||
+        artwork.dateDisplay == 'Fecha de creación no verificada') {
+      return null;
+    }
+    return jsonEncode([artwork.title.toLowerCase(),
+      artwork.artistName!.toLowerCase(), artwork.dateDisplay]);
+  }
 }

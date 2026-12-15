@@ -156,34 +156,13 @@ class _OpenMuseumExplorerState extends State<OpenMuseumExplorer> {
         if (showResults)
           LayoutBuilder(
             builder: (context, constraints) {
-              int crossAxisCount = 1;
-              double aspectRatio = 0.95;
-              if (constraints.maxWidth > 1200) {
-                crossAxisCount = 4;
-                aspectRatio = 0.76;
-              } else if (constraints.maxWidth > 850) {
-                crossAxisCount = 3;
-                aspectRatio = 0.76;
-              } else if (constraints.maxWidth > 550) {
-                crossAxisCount = 2;
-                aspectRatio = 0.82;
-              }
-
-              final tileWidth = (constraints.maxWidth -
-                      16 * (crossAxisCount - 1)) / crossAxisCount;
-              final textScale = MediaQuery.textScalerOf(context).scale(1);
-              final minimumHeight = 460.0 +
-                  (textScale > 1 ? (textScale - 1) * 300 : 0);
-              final tileHeight = tileWidth / aspectRatio;
-
               return GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: crossAxisCount,
-                  mainAxisExtent: tileHeight < minimumHeight ? minimumHeight : tileHeight,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
+                gridDelegate: ArtworkCard.gridDelegate(
+                  context,
+                  availableWidth: constraints.maxWidth,
+                  artworks: loaded.remoteArtworks,
                 ),
                 itemCount: loaded.remoteArtworks.length,
                 itemBuilder: (context, index) {

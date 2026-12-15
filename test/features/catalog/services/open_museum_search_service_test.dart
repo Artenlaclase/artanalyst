@@ -30,7 +30,7 @@ Map<String, dynamic> page({
         'height': 800,
         'thumburl': 'https://upload.wikimedia.org/example.jpg',
         'descriptionurl': 'https://commons.wikimedia.org/wiki/File:Example.jpg',
-        'extmetadata': {
+        'extmetadata': <String, dynamic>{
           'LicenseUrl': {'value': uri},
           'LicenseShortName': {'value': label},
           'UsageTerms': {'value': usage},
@@ -230,4 +230,282 @@ void main() {
     expect(result.artworks.map((a) => a.title), everyElement('Paisaje'));
   });
 
+
+  Map<String, dynamic> candidate(int id, {String title = 'Paisaje',
+      String? artist = 'Artista de prueba', String? artistSource = 'commons-desc-page',
+      String? hash, String? fileTitle, String credit = 'Colección de prueba'}) {
+    final item = page()..['pageid'] = id;
+    item['title'] = fileTitle ?? 'File:Example $id.jpg';
+    final info = item['imageinfo'][0] as Map<String, dynamic>;
+    final ext = info['extmetadata'] as Map<String, dynamic>;
+    info['descriptionurl'] = 'https://commons.wikimedia.org/wiki/File:Example_$id.jpg';
+    info['thumburl'] = 'https://upload.wikimedia.org/example_$id.jpg';
+    if (hash != null) info['sha1'] = hash;
+    ext['ObjectName'] = {'value': title, 'source': 'commons-desc-page'};
+    if (artist != null) ext['Artist'] = {'value': artist, 'source': artistSource};
+    ext['Credit'] = {'value': credit};
+    ext['DateTimeOriginal'] = {'value': '1890<div style="display:none">date QS:P571,+1890-00-00T00:00:00Z/9</div>', 'source': 'commons-desc-page'};
+    return item;
+  }
+
+  OpenMuseumSearchService collection(List<Map<String, dynamic>> items) =>
+      OpenMuseumSearchService(get: (uri) async {
+        expect(uri.queryParameters['iiprop'], contains('sha1'));
+        return http.Response(jsonEncode({'query': {'pages': {
+          for (var i = 0; i < items.length; i++) '$i': items[i],
+        }}}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      });
+
+  test('B2.3B: mismo título no elimina registros con archivos diferentes', () async {
+    final result = await collection([candidate(42), candidate(43),
+      candidate(44, artist: 'Otro artista')]).search(query: 'Paisajes');
+    expect(result.artworks, hasLength(3));
+    expect(result.images, hasLength(3));
+    expect(result.artworks.where((a) => a.department == 'Posible variante'), hasLength(2));
+    expect(result.artworks.singleWhere((a) => a.externalId == '44').department, 'Museo Abierto');
+  });
+
+  test('B2.3B: SHA-1 idéntico y datos compatibles deduplica antes del límite', () async {
+    final hash = List.filled(40, 'a').join();
+    final result = await collection([candidate(42, hash: hash),
+      candidate(43, hash: hash), candidate(44, title: 'Otro paisaje')])
+        .search(query: 'Paisajes', limit: 2);
+    expect(result.artworks, hasLength(2));
+    expect(result.artworks.map((a) => a.title), containsAll(['Paisaje', 'Otro paisaje']));
+    expect(result.publicDomainCount, 2);
+    expect(result.images, hasLength(2));
+  });
+
+  test('B2.3B: hash idéntico con discrepancias de autor o crédito no se fusiona', () async {
+    final hash = List.filled(40, 'b').join();
+    final result = await collection([candidate(42, hash: hash),
+      candidate(43, hash: hash, artist: 'Otro artista'),
+      candidate(44, hash: hash, credit: 'Otro crédito')]).search(query: 'Paisajes');
+    expect(result.artworks, hasLength(3));
+  });
+
+  test('B2.3B: no inventa autor a partir de consulta, EXIF o nombre de archivo', () async {
+    final result = await collection([
+      candidate(42, artist: null, fileTitle: 'File:Van Gogh - Paisaje.jpg'),
+      candidate(43, artist: 'Fotógrafo', artistSource: 'exif'),
+      candidate(44, artist: 'Unknown artist'),
+    ]).search(query: 'Van Gogh');
+    expect(result.artworks, hasLength(3));
+    expect(result.artworks.map((a) => a.artistName), everyElement('Autoría no verificada'));
+  });
+
+  test('B2.3B: conserva atribución explícita y señala detalles sin fusionarlos', () async {
+    final result = await collection([
+      candidate(42, artist: 'Atribuido a Pedro Lira'),
+      candidate(43, artist: 'Atribuido a Pedro Lira', fileTitle: 'File:Paisaje -detalle.jpg'),
+    ]).search(query: 'Pedro Lira');
+    expect(result.artworks, hasLength(2));
+    expect(result.artworks.map((a) => a.artistName), everyElement('Atribuido a Pedro Lira'));
+    expect(result.artworks.singleWhere((a) => a.externalId == '43').department, 'Detalle declarado');
+    expect(result.artworks.singleWhere((a) => a.externalId == '42').department, 'Museo Abierto');
+  });
+
+  test('B2.3B: fixture real conserva 24 registros y reconoce detalles y posibles variantes', () async {
+    final raw = await File('test/features/catalog/services/fixtures/'
+        'wikimedia_valenzuela_puelma.json').readAsString();
+    final pages = jsonDecode(raw)['query']['pages'] as Map<String, dynamic>;
+    final result = await collection(pages.values.cast<Map<String, dynamic>>().toList())
+        .search(query: 'Alfredo Valenzuela Puelma', limit: 24);
+    expect(result.artworks, hasLength(24));
+    expect(result.images, hasLength(24));
+    expect(result.publicDomainCount, 24);
+    Artwork byId(String id) => result.artworks.singleWhere((a) => a.externalId == id);
+    expect(byId('33392119').department, 'Detalle declarado');
+    expect(byId('33391556').department, 'Detalle declarado');
+    expect(byId('71824149').department, 'Posible variante');
+    expect(byId('71824153').department, 'Posible variante');
+    expect(byId('14670134').artistName, 'Alfredo Valenzuela Puelma');
+  });
+
+  test('B2.3B: una copia con licencia rechazada no se incorpora aunque comparta hash', () async {
+    final hash = List.filled(40, 'c').join();
+    final invalid = candidate(43, hash: hash);
+    final ext = invalid['imageinfo'][0]['extmetadata'] as Map<String, dynamic>;
+    ext['Restrictions'] = {'value': 'restriction-personality'};
+    final result = await collection([invalid, candidate(42, hash: hash)]).search(query: 'Arte');
+    expect(result.artworks.single.externalId, '42');
+    expect(result.images, hasLength(1));
+  });
+
+  Map<String, dynamic> visualCase(int id, String file, String title,
+      String artist, {String? date}) {
+    final item = candidate(id, fileTitle: 'File:$file', title: title, artist: artist);
+    final info = item['imageinfo'][0] as Map<String, dynamic>;
+    final ext = info['extmetadata'] as Map<String, dynamic>;
+    if (date == null) {
+      ext.remove('DateTimeOriginal');
+    } else {
+      ext['DateTimeOriginal'] = {
+        'value': '$date<div style="display:none">date QS:P571,+$date-00-00T00:00:00Z/9</div>',
+        'source': 'commons-desc-page',
+      };
+    }
+    return item;
+  }
+
+  const llanos = 'Alberto Valenzuela Llanos';
+  const vanGogh = 'Vincent van Gogh';
+  const marina = 'Valenzuela Llanos, Alberto - Marina de Valparaiso -ost MMBAV fRF ';
+  const paisaje = 'Valenzuela LLanos, Alberto - Paisaje -ost MMBAV fRF ';
+
+  test('B2.3B.2: marina agrupa inventario 51-151 y prioriza sin marco', () async {
+    final result = await collection([
+      visualCase(42, '${marina}c-marco2.jpg', 'Marina de Valparaíso', llanos),
+      visualCase(43, '${marina}02.jpg', 'Marina de Valparaíso', llanos),
+      visualCase(44, '${marina}01.jpg', 'Marina de Valparaíso', llanos),
+    ]).search(query: llanos);
+    expect(result.artworks.single.externalId, '43');
+    expect(result.artworks.single.department, 'Reproducciones agrupadas');
+    expect(result.images.keys, ['live-wiki-43']);
+  });
+
+  test('B2.3B.2: paisaje sin fecha agrupa fotos registradas, no otros paisajes', () async {
+    final result = await collection([
+      visualCase(42, '${paisaje}01.jpg', 'Paisaje', llanos),
+      visualCase(43, '${paisaje}02.jpg', 'Paisaje', llanos),
+      visualCase(44, 'Otro paisaje.jpg', 'Paisaje', llanos),
+      visualCase(45, 'Valenzuela Llanos A - Paisaje ost 28x37 MK framed.jpg', 'Paisaje', llanos),
+      visualCase(46, 'Valenzuela Llanos A - Paisaje ost 28x37 MK.jpg', 'Paisaje', llanos),
+    ]).search(query: llanos);
+    expect(result.artworks.map((a) => a.externalId), unorderedEquals(['43','44','46']));
+  });
+
+  test('B2.3B.2: Irises y Lirios del Getty se agrupan sin fusionar jarrón de 1890', () async {
+    final result = await collection([
+      visualCase(42, 'Irises-Vincent van Gogh.jpg', 'Irises', vanGogh, date: '1889'),
+      visualCase(43, 'Irises by Vincent Van Gogh in GettyCenter.jpg', 'Lirios', vanGogh),
+      visualCase(44, 'Irises in vase 1890.jpg', 'Irises', vanGogh, date: '1890'),
+    ]).search(query: vanGogh);
+    expect(result.artworks.map((a) => a.externalId), unorderedEquals(['43','44']));
+    expect(result.publicDomainCount, 2);
+  });
+
+  test('B2.3B.2: noche estrellada utiliza ficha local propia aun sin archivo exacto remoto', () async {
+    final result = await collection([
+      visualCase(42, 'The Starry Night.jpg', 'The Starry Night', vanGogh, date: '1889'),
+      visualCase(43, 'Van Gogh - Starry Night - Google Art Project.jpg', 'The Starry Night', vanGogh),
+      visualCase(44, 'Starry Night Over the Rhone.jpg', 'Starry Night Over the Rhone', vanGogh),
+    ]).search(query: vanGogh);
+    const id = 'a1100000-0000-0000-0000-000000000011';
+    expect(result.artworks.map((a) => a.id), unorderedEquals([id,'live-wiki-44']));
+    expect(result.images[id]!.imageUrl, 'assets/images/starry_night.jpg');
+    expect(result.images[id]!.licenseType, LicenseType.publicDomainMark);
+    expect(result.images[id]!.attributionText, contains('Amandajm'));
+    expect(result.publicDomainCount, 2);
+  });
+
+  test('B2.3B.2: familia rechazada no activa sustitución local ni altera licencia', () async {
+    final item = visualCase(42, 'The Starry Night.jpg', 'The Starry Night', vanGogh, date: '1889');
+    final ext = item['imageinfo'][0]['extmetadata'] as Map<String, dynamic>;
+    ext['Restrictions'] = {'value': 'restriction-personality'};
+    final result = await collection([item]).search(query: vanGogh);
+    expect(result.artworks, isEmpty);
+  });
+
+  test('B2.3B.2: miniatura y original del mismo archivo tienen respaldo acotado', () async {
+    final item = candidate(42);
+    final info = item['imageinfo'][0] as Map<String, dynamic>;
+    info['url'] = 'https://upload.wikimedia.org/original.jpg';
+    info['size'] = 1000000;
+    final result = await collection([item]).search(query: 'Arte');
+    expect(result.images['live-wiki-42']!.imageUrl, info['url']);
+    expect(result.images['live-wiki-42']!.thumbnailUrl, info['thumburl']);
+    info['size'] = 100000000;
+    final large = await collection([item]).search(query: 'Arte');
+    expect(large.images['live-wiki-42']!.imageUrl, info['thumburl']);
+  });
+
+  // B2.3-B.3: payload real entregado por el titular el 14/12/2026.
+  Future<Map<String, dynamic>> vanGoghPages() async {
+    final raw = await File('test/features/catalog/services/fixtures/'
+        'wikimedia_van_gogh.json').readAsString();
+    return jsonDecode(raw)['query']['pages'] as Map<String, dynamic>;
+  }
+
+  test('B2.3B.3: fecha real con mes P571 conserva precisión en español', () async {
+    final pages = await vanGoghPages();
+    final result = await service(pages['23905070'] as Map<String, dynamic>)
+        .search(query: vanGogh);
+    expect(result.artworks.single.dateDisplay, 'mayo de 1889');
+    expect(result.artworks.single.title, 'Lirios');
+  });
+
+  test('B2.3B.3: dos reproducciones reales Getty y jarrón 1890 permanecen como dos obras', () async {
+    final pages = await vanGoghPages();
+    final result = await collection([
+      for (final id in ['22175016', '23905070', '10038'])
+        pages[id] as Map<String, dynamic>,
+    ]).search(query: vanGogh);
+    expect(result.artworks.map((a) => a.externalId), unorderedEquals(['23905070', '10038']));
+    final garden = result.artworks.singleWhere((a) => a.externalId == '23905070');
+    final vase = result.artworks.singleWhere((a) => a.externalId == '10038');
+    expect(garden.department, 'Reproducciones agrupadas');
+    expect(garden.dateDisplay, 'mayo de 1889');
+    expect(vase.dateDisplay, '1890');
+    expect(vase.title, 'Lirios en jarrón (fondo amarillo)');
+    expect(result.images['live-wiki-23905070']!.attributionText, contains('Getty'));
+    expect(result.publicDomainCount, 2);
+  });
+
+  test('B2.3B.3: fecha del Getty documentada cuando falta fecha de un miembro identificado', () async {
+    final item = visualCase(42, 'Irises by Vincent Van Gogh in GettyCenter.jpg', 'Lirios', vanGogh);
+    final result = await collection([item]).search(query: vanGogh);
+    expect(result.artworks.single.dateDisplay, '1889');
+    expect(result.artworks.single.description, contains('90.PA.20'));
+    final unrelated = visualCase(43, 'Other Irises.jpg', 'Irises', vanGogh);
+    final unknown = await collection([unrelated]).search(query: vanGogh);
+    expect(unknown.artworks.single.dateDisplay, 'Fecha de creación no verificada');
+  });
+
+  test('B2.3B.3: Marina Mac Kellar sin marco no se fusiona con Marina de Valparaíso', () async {
+    const mac = 'Valenzuela Llanos A - Marina 1903 oleo s carton 26.5x35 MK ';
+    final result = await collection([
+      visualCase(42, '${mac}f1.1 framed fc.jpg', 'Marina', llanos, date: '1903'),
+      visualCase(43, '${mac}f1.3.jpg', 'Marina', llanos, date: '1903'),
+      visualCase(44, '${marina}02.jpg', 'Marina de Valparaíso', llanos),
+      visualCase(45, 'Otra marina.jpg', 'Marina', llanos, date: '1903'),
+    ]).search(query: llanos);
+    expect(result.artworks.map((a) => a.externalId), unorderedEquals(['43','44','45']));
+    expect(result.artworks.singleWhere((a) => a.externalId == '43').department, 'Reproducciones agrupadas');
+  });
+
+  test('B2.3B.3: una versión sin marco rechazada no reemplaza la elegible', () async {
+    const mac = 'Valenzuela Llanos A - Marina 1903 oleo s carton 26.5x35 MK ';
+    final invalid = visualCase(43, '${mac}f1.3.jpg', 'Marina', llanos, date: '1903');
+    final ext = invalid['imageinfo'][0]['extmetadata'] as Map<String, dynamic>;
+    ext['Restrictions'] = {'value': 'restriction-personality'};
+    final result = await collection([
+      visualCase(42, '${mac}f1.1 framed fc.jpg', 'Marina', llanos, date: '1903'),
+      invalid,
+    ]).search(query: llanos);
+    expect(result.artworks.single.externalId, '42');
+  });
+
+  test('B2.3B.3: fecha con mes sin P571 o EXIF no se acepta', () async {
+    final item = candidate(42);
+    final ext = item['imageinfo'][0]['extmetadata'] as Map<String, dynamic>;
+    ext['DateTimeOriginal'] = {'value': 'May 1889', 'source': 'commons-desc-page'};
+    expect((await service(item).search(query: 'Arte')).artworks.single.dateDisplay,
+        'Fecha de creación no verificada');
+    ext['DateTimeOriginal'] = {'value': 'May 1889 date QS:P571,+1889-05-00T00:00:00Z/10', 'source': 'exif'};
+    expect((await service(item).search(query: 'Arte')).artworks.single.dateDisplay,
+        'Fecha de creación no verificada');
+  });
+
+  test('B2.3B.3: dos archivos reales de noche estrellada usan JPEG local y Ródano sigue separado', () async {
+    final pages = await vanGoghPages();
+    final result = await collection([
+      for (final id in ['4603625', '25498286', '21856227'])
+        pages[id] as Map<String, dynamic>,
+    ]).search(query: vanGogh);
+    const local = 'a1100000-0000-0000-0000-000000000011';
+    expect(result.artworks.map((a) => a.id), unorderedEquals([local,'live-wiki-21856227']));
+    expect(result.images[local]!.imageUrl, 'assets/images/starry_night.jpg');
+    expect(result.images[local]!.attributionText, contains('Amandajm'));
+  });
 }

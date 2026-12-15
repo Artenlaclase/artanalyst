@@ -1,17 +1,14 @@
-import 'dart:js_interop';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-@JS('window.open')
-external void _jsWindowOpen(JSString url, JSString target);
+import 'url_opener_stub.dart'
+    if (dart.library.js_interop) 'url_opener_web.dart' as platform;
 
 void openExternalUrl(BuildContext context, String url, {String? title}) {
   Clipboard.setData(ClipboardData(text: url));
 
-  if (kIsWeb) {
-    try {
-      _jsWindowOpen(url.toJS, '_blank'.toJS);
+  try {
+    if (platform.tryOpenBrowserWindow(url)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Abriendo ${title ?? "enlace oficial"} en una nueva pestaña...'),
@@ -19,8 +16,8 @@ void openExternalUrl(BuildContext context, String url, {String? title}) {
         ),
       );
       return;
-    } catch (_) {}
-  }
+    }
+  } catch (_) {}
 
   showDialog(
     context: context,

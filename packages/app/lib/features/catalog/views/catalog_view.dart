@@ -304,19 +304,6 @@ class CatalogView extends StatelessWidget {
                         )
                       : LayoutBuilder(
                           builder: (context, constraints) {
-                            int crossAxisCount = 1;
-                            double aspectRatio = 0.95;
-                            if (constraints.maxWidth > 1200) {
-                              crossAxisCount = 4;
-                              aspectRatio = 0.76;
-                            } else if (constraints.maxWidth > 850) {
-                              crossAxisCount = 3;
-                              aspectRatio = 0.76;
-                            } else if (constraints.maxWidth > 550) {
-                              crossAxisCount = 2;
-                              aspectRatio = 0.82;
-                            }
-
                             return NotificationListener<ScrollNotification>(
                               onNotification: (scrollInfo) {
                                 if (scrollInfo.metrics.pixels >= scrollInfo.metrics.maxScrollExtent - 200) {
@@ -332,11 +319,10 @@ class CatalogView extends StatelessWidget {
                                   GridView.builder(
                                     shrinkWrap: true,
                                     physics: const NeverScrollableScrollPhysics(),
-                                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: crossAxisCount,
-                                      childAspectRatio: aspectRatio,
-                                      crossAxisSpacing: 16,
-                                      mainAxisSpacing: 16,
+                                    gridDelegate: ArtworkCard.gridDelegate(
+                                      context,
+                                      availableWidth: constraints.maxWidth - 32,
+                                      artworks: artworks,
                                     ),
                                     itemCount: artworks.length,
                                     itemBuilder: (context, index) {
