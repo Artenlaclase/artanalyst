@@ -130,7 +130,7 @@ void main() {
           onMuseums: () => action = 'museums',
           onRestricted: () => action = 'restricted'),
     ))));
-    await tester.tap(find.text('Derechos de reproducción (0)'));
+    await tester.tap(find.text('Obras maestras (0)'));
     expect(action, 'restricted');
     await tester.tap(find.text('Museos Abiertos (PD)'));
     expect(action, 'museums');

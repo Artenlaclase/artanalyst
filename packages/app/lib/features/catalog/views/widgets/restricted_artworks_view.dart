@@ -16,7 +16,10 @@ class CatalogSectionSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final restrictedCount = loaded.restrictedArtworks.length;
+    final catalogCount = loaded.artworks.length - restrictedCount;
     Widget option(String label, IconData icon, bool selected, Color accent,
         VoidCallback onPressed) {
       return Semantics(
@@ -47,19 +50,30 @@ class CatalogSectionSelector extends StatelessWidget {
         final paired = constraints.maxWidth >= 250 && scale <= 1.4;
         final width = wide ? (constraints.maxWidth - 16) / 3
             : paired ? (constraints.maxWidth - 8) / 2 : constraints.maxWidth;
-        return Wrap(spacing: 8, runSpacing: 6, children: [
-          SizedBox(width: width, child: option('Catálogo (${loaded.artworks.length})',
-            Icons.collections_bookmark_rounded,
-            !loaded.isMuseumSearchMode && !loaded.isRestrictedMode,
-            const Color(0xFF8B4513), onCatalog)),
-          SizedBox(width: width, child: option('Museos Abiertos (PD)',
-            Icons.museum_rounded, loaded.isMuseumSearchMode,
-            const Color(0xFF2E7D32), onMuseums)),
-          SizedBox(width: wide ? width : constraints.maxWidth,
-            child: option('Derechos de reproducción (${loaded.restrictedArtworks.length})',
-              Icons.gavel_rounded, loaded.isRestrictedMode,
-              const Color(0xFF9F3838), onRestricted)),
-        ]);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(spacing: 8, runSpacing: 6, children: [
+                SizedBox(width: width, child: option('Catálogo ($catalogCount)',
+                  Icons.collections_bookmark_rounded,
+                  !loaded.isMuseumSearchMode && !loaded.isRestrictedMode,
+                  const Color(0xFF8B4513), onCatalog)),
+                SizedBox(width: width, child: option('Museos Abiertos (PD)',
+                  Icons.museum_rounded, loaded.isMuseumSearchMode,
+                  const Color(0xFF2E7D32), onMuseums)),
+                SizedBox(width: wide ? width : constraints.maxWidth,
+                  child: option('Obras maestras ($restrictedCount)',
+                    Icons.gavel_rounded, loaded.isRestrictedMode,
+                    const Color(0xFF9F3838), onRestricted)),
+            ]),
+            const SizedBox(height: 6),
+            Text(
+              'Total registrado: ${loaded.artworks.length} ${loaded.artworks.length == 1 ? 'obra' : 'obras'}',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        );
       }),
     );
   }

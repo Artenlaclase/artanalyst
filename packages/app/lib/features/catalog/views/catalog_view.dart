@@ -176,19 +176,6 @@ class CatalogView extends StatelessWidget {
                   ),
                 ),
 
-                if (loaded.restrictedArtworks.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        '${loaded.artworks.length} obras registradas · '
-                        '${loaded.restrictedArtworks.length} en Derechos de reproducción.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ),
-
                 // GRID DE OBRAS DE ARTE (OCUPA INMEDIATAMENTE LA PANTALLA)
                 Expanded(
                   child: artworks.isEmpty
@@ -256,7 +243,7 @@ class CatalogView extends StatelessWidget {
                                         onPressed: () => context.read<CatalogCubit>().loadMoreArtworks(),
                                         icon: const Icon(Icons.expand_more_rounded),
                                         label: Text(
-                                          'Cargar más obras maestras (${totalMatching - artworks.length} restantes)',
+                                          'Cargar más obras (${totalMatching - artworks.length} restantes)',
                                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                                         ),
                                       ),
