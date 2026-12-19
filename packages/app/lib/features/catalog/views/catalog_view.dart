@@ -5,6 +5,7 @@ import '../cubit/catalog_cubit.dart';
 import '../cubit/catalog_state.dart';
 import 'widgets/artwork_card.dart';
 import 'widgets/open_museum_explorer.dart';
+import 'widgets/restricted_artworks_view.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
 
 class CatalogView extends StatelessWidget {
@@ -124,111 +125,22 @@ class CatalogView extends StatelessWidget {
 
           final loaded = state as CatalogLoaded;
           final isMuseumMode = loaded.isMuseumSearchMode;
-          final artworks = loaded.pagedArtworks;
-          final totalMatching = loaded.totalMatchingCount;
+          final isRestrictedMode = loaded.isRestrictedMode;
+          final artworks = loaded.catalogDisplayPage;
+          final totalMatching = loaded.catalogDisplayCount;
 
           return Column(
             children: [
-              // Selector limpio y visible: Catálogo Curado vs. Museos Abiertos (Dominio Público)
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                color: Theme.of(context).cardColor,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          context.read<CatalogCubit>().setMuseumSearchMode(false);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
-                          decoration: BoxDecoration(
-                            color: !isMuseumMode
-                                ? const Color(0xFF8B4513)
-                                : Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.45),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.collections_bookmark_rounded,
-                                size: 16,
-                                color: !isMuseumMode
-                                    ? Colors.white
-                                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.75),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'Catálogo (${loaded.artworks.length})',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: !isMuseumMode
-                                        ? Colors.white
-                                        : Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          context.read<CatalogCubit>().setMuseumSearchMode(true);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
-                          decoration: BoxDecoration(
-                            color: isMuseumMode
-                                ? const Color(0xFF2E7D32)
-                                : Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.45),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.museum_rounded,
-                                size: 16,
-                                color: isMuseumMode
-                                    ? Colors.white
-                                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.75),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'Museos Abiertos (PD)',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: isMuseumMode
-                                        ? Colors.white
-                                        : Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              CatalogSectionSelector(
+                loaded: loaded,
+                onCatalog: () => context.read<CatalogCubit>().setMuseumSearchMode(false),
+                onMuseums: () => context.read<CatalogCubit>().setMuseumSearchMode(true),
+                onRestricted: () => context.read<CatalogCubit>().showRestrictedArtworks(),
               ),
 
-              if (isMuseumMode)
+              if (isRestrictedMode)
+                Expanded(child: RestrictedArtworksView(artworks: loaded.restrictedArtworks))
+              else if (isMuseumMode)
                 Expanded(
                   child: OpenMuseumExplorer(
                     loaded: loaded,
@@ -264,15 +176,14 @@ class CatalogView extends StatelessWidget {
                   ),
                 ),
 
-                if (loaded.initiallyHiddenRestrictedCount > 0)
+                if (loaded.restrictedArtworks.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
                         '${loaded.artworks.length} obras registradas · '
-                        '${loaded.initiallyHiddenRestrictedCount} con reproducción restringida '
-                        'fuera de la vista inicial.',
+                        '${loaded.restrictedArtworks.length} en Derechos de reproducción.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -307,7 +218,7 @@ class CatalogView extends StatelessWidget {
                             return NotificationListener<ScrollNotification>(
                               onNotification: (scrollInfo) {
                                 if (scrollInfo.metrics.pixels >= scrollInfo.metrics.maxScrollExtent - 200) {
-                                  if (loaded.hasMoreToLoad) {
+                                  if (loaded.hasMoreCatalogDisplay) {
                                     context.read<CatalogCubit>().loadMoreArtworks();
                                   }
                                 }
@@ -335,7 +246,7 @@ class CatalogView extends StatelessWidget {
                                       );
                                     },
                                   ),
-                                  if (loaded.hasMoreToLoad) ...[
+                                  if (loaded.hasMoreCatalogDisplay) ...[
                                     const SizedBox(height: 20),
                                     Center(
                                       child: OutlinedButton.icon(

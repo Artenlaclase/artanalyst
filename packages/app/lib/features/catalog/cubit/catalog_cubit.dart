@@ -43,6 +43,8 @@ class CatalogCubit extends Cubit<CatalogState> {
       emit(current.copyWith(
         filterSemaphore: semaphore,
         clearFilterSemaphore: semaphore == null,
+        isRestrictedMode: semaphore == LicenseSemaphore.red,
+        isMuseumSearchMode: semaphore == LicenseSemaphore.red ? false : current.isMuseumSearchMode,
         visibleCount: 6,
       ));
     }
@@ -54,6 +56,9 @@ class CatalogCubit extends Cubit<CatalogState> {
       emit(current.copyWith(
         filterMovement: movement,
         clearFilterMovement: movement == null,
+        isRestrictedMode: false,
+        isMuseumSearchMode: false,
+        clearFilterSemaphore: current.filterSemaphore == LicenseSemaphore.red,
         visibleCount: 6,
       ));
     }
@@ -112,7 +117,20 @@ class CatalogCubit extends Cubit<CatalogState> {
       final current = state as CatalogLoaded;
       emit(current.copyWith(
         isMuseumSearchMode: enabled,
+        isRestrictedMode: false,
+        clearFilterSemaphore: current.filterSemaphore == LicenseSemaphore.red,
         clearRemoteSearchError: true,
+      ));
+    }
+  }
+
+  /// DEC-03: sección educativa independiente de la búsqueda remota.
+  void showRestrictedArtworks() {
+    if (state is CatalogLoaded) {
+      final current = state as CatalogLoaded;
+      emit(current.copyWith(
+        isRestrictedMode: true,
+        isMuseumSearchMode: false,
       ));
     }
   }
@@ -155,6 +173,7 @@ class CatalogCubit extends Cubit<CatalogState> {
 
     emit(current.copyWith(
       isMuseumSearchMode: true,
+      isRestrictedMode: false,
       isSearchingRemote: true,
       lastRemoteQuery: trimmed,
       clearRemoteSearchError: true,

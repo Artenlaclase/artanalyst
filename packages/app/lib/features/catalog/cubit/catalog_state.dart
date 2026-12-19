@@ -24,6 +24,7 @@ class CatalogLoaded extends CatalogState {
 
   // --- Estado de búsqueda en vivo en Museos Abiertos ---
   final bool isMuseumSearchMode;
+  final bool isRestrictedMode;
   final bool onlyPublicDomainRemote;
   final String remoteSourceFilter; // 'all', 'wikimedia', 'vam'
   final bool isSearchingRemote;
@@ -44,6 +45,7 @@ class CatalogLoaded extends CatalogState {
     this.searchQuery = '',
     this.visibleCount = 6,
     this.isMuseumSearchMode = false,
+    this.isRestrictedMode = false,
     this.onlyPublicDomainRemote = true,
     this.remoteSourceFilter = 'all',
     this.isSearchingRemote = false,
@@ -69,6 +71,7 @@ class CatalogLoaded extends CatalogState {
     String? searchQuery,
     int? visibleCount,
     bool? isMuseumSearchMode,
+    bool? isRestrictedMode,
     bool? onlyPublicDomainRemote,
     String? remoteSourceFilter,
     bool? isSearchingRemote,
@@ -90,6 +93,7 @@ class CatalogLoaded extends CatalogState {
       searchQuery: searchQuery ?? this.searchQuery,
       visibleCount: visibleCount ?? this.visibleCount,
       isMuseumSearchMode: isMuseumSearchMode ?? this.isMuseumSearchMode,
+      isRestrictedMode: isRestrictedMode ?? this.isRestrictedMode,
       onlyPublicDomainRemote: onlyPublicDomainRemote ?? this.onlyPublicDomainRemote,
       remoteSourceFilter: remoteSourceFilter ?? this.remoteSourceFilter,
       isSearchingRemote: isSearchingRemote ?? this.isSearchingRemote,
@@ -160,6 +164,22 @@ class CatalogLoaded extends CatalogState {
       return true;
     }).toList();
   }
+
+  /// Fichas rojas: clasificación existente, sin reinterpretar derechos.
+  List<Artwork> get restrictedArtworks => artworks.where((artwork) =>
+      primaryImages[artwork.id]?.semaphoreColor == LicenseSemaphore.red).toList();
+
+  /// La grilla ordinaria nunca incluye fichas rojas, incluso con filtros.
+  /// Se conserva filteredArtworks para los consumidores anteriores del estado.
+  List<Artwork> get catalogDisplayArtworks => filteredArtworks.where((artwork) =>
+      primaryImages[artwork.id]?.semaphoreColor != LicenseSemaphore.red).toList();
+
+  List<Artwork> get catalogDisplayPage =>
+      catalogDisplayArtworks.take(visibleCount).toList();
+
+  int get catalogDisplayCount => catalogDisplayArtworks.length;
+
+  bool get hasMoreCatalogDisplay => catalogDisplayCount > visibleCount;
 
   /// Paged subset of artworks according to current visibleCount
   List<Artwork> get pagedArtworks {
