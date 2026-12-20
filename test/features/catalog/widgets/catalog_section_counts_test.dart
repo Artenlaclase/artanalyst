@@ -19,8 +19,8 @@ Widget selector(CatalogLoaded state) => MaterialApp(
 void expectLocalCounts() {
   expect(find.text('Catálogo (34)'), findsOneWidget);
   expect(find.text('Museos Abiertos (PD)'), findsOneWidget);
-  expect(find.text('Obras maestras (1)'), findsOneWidget);
-  expect(find.text('Total registrado: 35 obras'), findsOneWidget);
+  expect(find.text('Obras maestras (11)'), findsOneWidget);
+  expect(find.text('Total registrado: 45 obras'), findsOneWidget);
 }
 
 void main() {

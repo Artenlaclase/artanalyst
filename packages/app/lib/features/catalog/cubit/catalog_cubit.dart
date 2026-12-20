@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:art_analyst_shared/shared.dart';
 import '../../../data/repositories/artwork_repository.dart';
 import '../../../data/services/open_museum_search_service.dart';
+import '../../../data/content/educational_masterpieces.dart';
 import 'catalog_state.dart';
 
 class CatalogCubit extends Cubit<CatalogState> {
@@ -20,7 +21,15 @@ class CatalogCubit extends Cubit<CatalogState> {
     try {
       final artworks = await _repository.fetchArtworks();
       final images = await _repository.fetchPrimaryImages();
-      emit(CatalogLoaded(artworks: artworks, primaryImages: images));
+      emit(CatalogLoaded(
+        artworks: artworks,
+        primaryImages: images,
+        // Las fichas adicionales son locales. Un futuro backend necesita
+        // reconciliar identidades e inventarios antes de sumar sus registros.
+        educationalArtworks: _repository.enableRemoteBackend
+            ? const []
+            : educationalMasterpieces,
+      ));
     } catch (e) {
       emit(CatalogError('Error al cargar catálogo: $e'));
     }

@@ -1,4 +1,5 @@
 import 'package:art_analyst_shared/shared.dart';
+import '../../../data/content/educational_masterpieces.dart';
 
 abstract class CatalogState {
   const CatalogState();
@@ -14,6 +15,7 @@ class CatalogLoading extends CatalogState {
 
 class CatalogLoaded extends CatalogState {
   final List<Artwork> artworks;
+  final List<EducationalMasterpiece> educationalArtworks;
   final Map<String, ArtworkImage> primaryImages;
   final String? filterSource;
   final LicenseSemaphore? filterSemaphore;
@@ -38,6 +40,7 @@ class CatalogLoaded extends CatalogState {
   const CatalogLoaded({
     required this.artworks,
     required this.primaryImages,
+    this.educationalArtworks = const [],
     this.filterSource,
     this.filterSemaphore,
     this.filterMovement,
@@ -59,6 +62,7 @@ class CatalogLoaded extends CatalogState {
 
   CatalogLoaded copyWith({
     List<Artwork>? artworks,
+    List<EducationalMasterpiece>? educationalArtworks,
     Map<String, ArtworkImage>? primaryImages,
     String? filterSource,
     bool clearFilterSource = false,
@@ -85,6 +89,7 @@ class CatalogLoaded extends CatalogState {
   }) {
     return CatalogLoaded(
       artworks: artworks ?? this.artworks,
+      educationalArtworks: educationalArtworks ?? this.educationalArtworks,
       primaryImages: primaryImages ?? this.primaryImages,
       filterSource: clearFilterSource ? null : (filterSource ?? this.filterSource),
       filterSemaphore: clearFilterSemaphore ? null : (filterSemaphore ?? this.filterSemaphore),
@@ -168,6 +173,13 @@ class CatalogLoaded extends CatalogState {
   /// Fichas rojas: clasificación existente, sin reinterpretar derechos.
   List<Artwork> get restrictedArtworks => artworks.where((artwork) =>
       primaryImages[artwork.id]?.semaphoreColor == LicenseSemaphore.red).toList();
+
+  /// Totales independientes de filtros, paginación y resultados remotos.
+  int get ordinaryRegisteredCount => artworks.length - restrictedArtworks.length;
+
+  int get masterpieceCount => restrictedArtworks.length + educationalArtworks.length;
+
+  int get totalRegisteredCount => artworks.length + educationalArtworks.length;
 
   /// La grilla ordinaria nunca incluye fichas rojas, incluso con filtros.
   /// Se conserva filteredArtworks para los consumidores anteriores del estado.

@@ -139,7 +139,12 @@ class CatalogView extends StatelessWidget {
               ),
 
               if (isRestrictedMode)
-                Expanded(child: RestrictedArtworksView(artworks: loaded.restrictedArtworks))
+                Expanded(
+                  child: RestrictedArtworksView(
+                    artworks: loaded.restrictedArtworks,
+                    educationalArtworks: loaded.educationalArtworks,
+                  ),
+                )
               else if (isMuseumMode)
                 Expanded(
                   child: OpenMuseumExplorer(

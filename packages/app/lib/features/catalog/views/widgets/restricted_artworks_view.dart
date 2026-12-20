@@ -3,6 +3,9 @@ import 'package:art_analyst_shared/shared.dart';
 import 'package:art_analyst_app/core/utils/url_helper.dart';
 import 'package:art_analyst_app/data/content/curated_artwork_introductions.dart';
 import '../../cubit/catalog_state.dart';
+import 'package:art_analyst_app/data/content/educational_masterpieces.dart';
+import 'educational_masterpiece_card.dart';
+import 'masterpiece_reading_style.dart';
 
 /// Selector de las tres secciones; sin depender del tamaño del viewport global.
 class CatalogSectionSelector extends StatelessWidget {
@@ -18,8 +21,9 @@ class CatalogSectionSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final restrictedCount = loaded.restrictedArtworks.length;
-    final catalogCount = loaded.artworks.length - restrictedCount;
+    final masterpieceCount = loaded.masterpieceCount;
+    final catalogCount = loaded.ordinaryRegisteredCount;
+    final total = loaded.totalRegisteredCount;
     Widget option(String label, IconData icon, bool selected, Color accent,
         VoidCallback onPressed) {
       return Semantics(
@@ -63,13 +67,13 @@ class CatalogSectionSelector extends StatelessWidget {
                   Icons.museum_rounded, loaded.isMuseumSearchMode,
                   const Color(0xFF2E7D32), onMuseums)),
                 SizedBox(width: wide ? width : constraints.maxWidth,
-                  child: option('Obras maestras ($restrictedCount)',
+                  child: option('Obras maestras ($masterpieceCount)',
                     Icons.gavel_rounded, loaded.isRestrictedMode,
                     const Color(0xFF9F3838), onRestricted)),
             ]),
             const SizedBox(height: 6),
             Text(
-              'Total registrado: ${loaded.artworks.length} ${loaded.artworks.length == 1 ? 'obra' : 'obras'}',
+              'Total registrado: ${total} ${total == 1 ? 'obra' : 'obras'}',
               style: theme.textTheme.bodySmall,
             ),
           ],
@@ -82,31 +86,76 @@ class CatalogSectionSelector extends StatelessWidget {
 /// Solo metadatos; esta vista no recibe URLs de imagen ni widgets de reproducción.
 class RestrictedArtworksView extends StatelessWidget {
   final List<Artwork> artworks;
-  const RestrictedArtworksView({super.key, required this.artworks});
+  final List<EducationalMasterpiece> educationalArtworks;
+  const RestrictedArtworksView({
+    super.key,
+    required this.artworks,
+    this.educationalArtworks = const [],
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListView(
-      key: const PageStorageKey('restricted-artworks'),
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text('Obras maestras y derechos de reproducción',
-          style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        const Text('Una pintura antigua y su reproducción digital no son lo mismo. '
-          'Analiza distingue los derechos de la obra original de las condiciones '
-          'de uso de cada fotografía o archivo. Esta sección reúne las fichas con '
-          'semáforo rojo según la política actual del catálogo; no significa que '
-          'todas las fotografías de una obra estén restringidas.'),
-        const SizedBox(height: 12),
-        const Text('Información educativa abierta · Consulta las condiciones de '
-          'la fuente antes de descargar, modificar o redistribuir imágenes.'),
-        const SizedBox(height: 20),
-        if (artworks.isEmpty)
-          const Text('No hay fichas con semáforo rojo en el catálogo actual.'),
-        for (final artwork in artworks) _RestrictedArtworkCard(artwork: artwork),
-      ],
+    final colors = theme.colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Una columna de lectura centrada, sin líneas de extremo a extremo en
+        // monitores anchos. El selector general conserva su ancho y disposición.
+        final edge = constraints.maxWidth > 984
+            ? (constraints.maxWidth - 960) / 2
+            : 12.0;
+        return ListView(
+          key: const PageStorageKey('restricted-artworks'),
+          padding: EdgeInsets.fromLTRB(edge, 14, edge, 24),
+          children: [
+            Text(
+              'Obras maestras y derechos de reproducción',
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const MasterpieceBody('Una pintura antigua y su reproducción digital no son lo mismo. '
+              'Analiza distingue los derechos de la obra original de las condiciones '
+              'de uso de cada fotografía o archivo. Aquí encontrarás fichas con '
+              'semáforo rojo y obras de consulta externa sin reproducción incorporada. '
+              'Esto no significa que todas las fotografías de esas obras estén restringidas.'),
+            const SizedBox(height: 16),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: MasterpieceBody('Información educativa abierta · Consulta las condiciones de '
+                        'la fuente antes de descargar, modificar o redistribuir imágenes.'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            if (artworks.isEmpty && educationalArtworks.isEmpty)
+              const Text('No hay fichas con semáforo rojo en el catálogo actual.'),
+            for (final artwork in artworks) _RestrictedArtworkCard(artwork: artwork),
+            for (final entry in educationalArtworks)
+              EducationalMasterpieceCard(
+                key: PageStorageKey(entry.id),
+                entry: entry,
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -118,55 +167,121 @@ class _RestrictedArtworkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final entry = curatedArtworkIntroductions[artwork.id];
     final url = artwork.officialUrl;
     final uri = Uri.tryParse(url ?? '');
     final canOpen = uri != null && uri.scheme == 'https' &&
         uri.host.isNotEmpty && uri.userInfo.isEmpty;
     final institution = artwork.source == 'louvre' ? 'Museo del Louvre' : artwork.source;
-    final details = [artwork.artistName, artwork.dateDisplay, artwork.department,
-      artwork.medium, artwork.dimensions].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+    final byline = [artwork.artistName, artwork.dateDisplay]
+        .whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+    final details = [artwork.department, artwork.medium, artwork.dimensions]
+        .whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+    const gap = SizedBox(height: 16);
     return Card(
       key: ValueKey('restricted-${artwork.id}'),
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.image_not_supported_outlined, color: theme.colorScheme.error),
-            const SizedBox(width: 8),
-            const Expanded(child: Text('Reproducción no disponible en Analiza (semáforo rojo)')),
-          ]),
-          const SizedBox(height: 12),
-          Text(artwork.title, style: theme.textTheme.titleLarge),
-          if (details.isNotEmpty) Text(details),
-          const SizedBox(height: 6),
-          Text('Fuente de catálogo: $institution'),
-          const SizedBox(height: 14),
-          if (entry != null) ...[
-            Text(entry.heading, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(entry.narrative),
-            const SizedBox(height: 12),
+      margin: const EdgeInsets.only(bottom: 14),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        key: PageStorageKey('expanded-restricted-${artwork.id}'),
+        initiallyExpanded: true,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        title: MasterpieceTitle(artwork.title),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (byline.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(byline, style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: 16, height: 1.4, fontWeight: FontWeight.w500,
+              )),
+            ],
+            const SizedBox(height: 8),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.errorContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.image_not_supported_outlined, size: 18, color: colors.onErrorContainer),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(
+                    'Reproducción no disponible en Analiza (semáforo rojo)',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                      color: colors.onErrorContainer,
+                    ),
+                  )),
+                ]),
+              ),
+            ),
           ],
-          Text('Observar desde la fuente oficial', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 6),
-          if (entry != null) Text(entry.question),
-          const SizedBox(height: 6),
-          const Text('1. Describe lo que ves: formas, luz, espacio y composición.\n'
-            '2. Identifica los temas y busca su contexto histórico en la ficha.\n'
-            '3. Explica cómo ese contexto ayuda a interpretar la obra.\n'
-            '4. Registra título, autor, fecha, institución, enlace y condiciones '
-            'de uso de la reproducción. Trabaja tus respuestas en tu cuaderno.'),
+        ),
+        children: [
+          MasterpieceMetadata(items: [
+            if (details.isNotEmpty) MasterpieceMetadataItem('Datos de la obra', details),
+            MasterpieceMetadataItem('Institución', 'Fuente de catálogo: $institution'),
+          ]),
+          if (entry != null) ...[
+            gap,
+            MasterpiecePanel(
+              title: entry.heading,
+              body: entry.narrative,
+              kind: MasterpiecePanelKind.context,
+            ),
+          ],
           const SizedBox(height: 12),
           if (canOpen)
-            OutlinedButton(
+            MasterpieceLinkButton(
+              label: 'Consultar ficha oficial',
+              primary: true,
               onPressed: () => openExternalUrl(context, url!, title: 'Ficha oficial: $institution'),
-              child: const Text('Consultar ficha oficial', textAlign: TextAlign.center),
             )
           else
-            const Text('Enlace oficial HTTPS no disponible en esta ficha.'),
-        ]),
+            const MasterpieceBody('Enlace oficial HTTPS no disponible en esta ficha.'),
+          const SizedBox(height: 26),
+          const MasterpieceHeading('Observar desde la fuente oficial'),
+          if (entry != null) ...[
+            const SizedBox(height: 8),
+            MasterpiecePanel(
+              title: 'Pregunta de observación',
+              body: entry.question,
+              kind: MasterpiecePanelKind.question,
+            ),
+          ],
+          gap,
+          const MasterpiecePanel(
+            title: '1. Preiconográfico · ¿Qué ves?',
+            body: 'Describe lo que ves: formas, luz, espacio y composición.',
+            kind: MasterpiecePanelKind.question,
+          ),
+          const SizedBox(height: 10),
+          const MasterpiecePanel(
+            title: '2. Iconográfico · ¿Qué reconoces?',
+            body: 'Identifica los temas y busca su contexto histórico en la ficha.',
+            kind: MasterpiecePanelKind.question,
+          ),
+          const SizedBox(height: 10),
+          const MasterpiecePanel(
+            title: '3. Iconológico · ¿Cómo lo interpretas?',
+            body: 'Explica cómo ese contexto ayuda a interpretar la obra.',
+            kind: MasterpiecePanelKind.question,
+          ),
+          gap,
+          const MasterpiecePanel(
+            title: '4. Contrasta tu interpretación',
+            body: 'Registra título, autor, fecha, institución, enlace y condiciones '
+              'de uso de la reproducción. Trabaja tus respuestas en tu cuaderno.',
+            kind: MasterpiecePanelKind.correction,
+          ),
+        ],
       ),
     );
   }
