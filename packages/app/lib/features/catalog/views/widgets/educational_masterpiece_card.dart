@@ -66,6 +66,10 @@ class EducationalMasterpieceCard extends StatelessWidget {
               entry.institution,
               if (entry.inventory.isNotEmpty) 'Inventario: ${entry.inventory}',
             ].join('\n')),
+            if (entry.relatedCountries.isNotEmpty)
+              MasterpieceMetadataItem('Países vinculados', entry.relatedCountries.join(' · ')),
+            if (entry.culturalContexts.isNotEmpty)
+              MasterpieceMetadataItem('Contexto cultural', entry.culturalContexts.join(' · ')),
           ]),
           gap,
           MasterpiecePanel(

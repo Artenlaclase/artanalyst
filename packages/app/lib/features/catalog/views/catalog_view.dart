@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../cubit/catalog_cubit.dart';
 import '../cubit/catalog_state.dart';
 import 'widgets/artwork_card.dart';
+import 'widgets/catalog_discovery_controls.dart';
 import 'widgets/open_museum_explorer.dart';
 import 'widgets/restricted_artworks_view.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
@@ -155,113 +156,91 @@ class CatalogView extends StatelessWidget {
                     onOpenArtwork: (id) => context.go('/artwork/$id'),
                   ),
                 )
-              else ...[
-                // Contador compacto (y chip de retorno solo si llegó filtrado desde Estudio > Movimientos)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Mostrando ${artworks.length} de $totalMatching resultados',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.65),
-                          ),
+              else
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return NotificationListener<ScrollNotification>(
+                        onNotification: (scrollInfo) {
+                          // No paginar por el scroll horizontal del buscador,
+                          // cambios de tamaño o mientras se escribe.
+                          if (scrollInfo.depth == 0 &&
+                              scrollInfo.metrics.axis == Axis.vertical &&
+                              scrollInfo is ScrollUpdateNotification &&
+                              scrollInfo.metrics.extentAfter < 200 &&
+                              loaded.hasMoreCatalogDisplay) {
+                            context.read<CatalogCubit>().loadMoreArtworks();
+                          }
+                          return false;
+                        },
+                        child: ListView(
+                          key: const PageStorageKey('ordinary-catalog-results'),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          children: [
+                            CatalogDiscoveryControls(loaded: loaded),
+                            const SizedBox(height: 12),
+                            if (artworks.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 8),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text(
+                                      'No hay obras disponibles en esta selección.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    FilledButton(
+                                      onPressed: () => context.read<CatalogCubit>().resetFilters(),
+                                      child: const Text('Ver todas las obras'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate: ArtworkCard.gridDelegate(
+                                  context,
+                                  availableWidth: constraints.maxWidth - 32,
+                                  artworks: artworks,
+                                ),
+                                itemCount: artworks.length,
+                                itemBuilder: (context, index) {
+                                  final artwork = artworks[index];
+                                  return ArtworkCard(
+                                    artwork: artwork,
+                                    image: loaded.primaryImages[artwork.id],
+                                    onTap: () => context.go('/artwork/${artwork.id}'),
+                                  );
+                                },
+                              ),
+                            if (loaded.hasMoreCatalogDisplay) ...[
+                              const SizedBox(height: 20),
+                              Center(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                                  ),
+                                  onPressed: () => context.read<CatalogCubit>().loadMoreArtworks(),
+                                  icon: const Icon(Icons.expand_more_rounded),
+                                  label: Text(
+                                    'Cargar más obras (${totalMatching - artworks.length} restantes)',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 30),
+                            ],
+                          ],
                         ),
-                      ),
-                      if (loaded.filterMovement != null)
-                        InputChip(
-                          label: Text(loaded.filterMovement!, style: const TextStyle(fontSize: 11.5)),
-                          onDeleted: () => context.read<CatalogCubit>().resetFilters(),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                    ],
+                      );
+                    },
                   ),
                 ),
-
-                // GRID DE OBRAS DE ARTE (OCUPA INMEDIATAMENTE LA PANTALLA)
-                Expanded(
-                  child: artworks.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24.0),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text(
-                                  'No hay obras disponibles en esta selección.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  icon: const Icon(Icons.refresh_rounded),
-                                  label: const Text('Ver todas las obras'),
-                                  onPressed: () => context.read<CatalogCubit>().resetFilters(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            return NotificationListener<ScrollNotification>(
-                              onNotification: (scrollInfo) {
-                                if (scrollInfo.metrics.pixels >= scrollInfo.metrics.maxScrollExtent - 200) {
-                                  if (loaded.hasMoreCatalogDisplay) {
-                                    context.read<CatalogCubit>().loadMoreArtworks();
-                                  }
-                                }
-                                return false;
-                              },
-                              child: ListView(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                children: [
-                                  GridView.builder(
-                                    shrinkWrap: true,
-                                    physics: const NeverScrollableScrollPhysics(),
-                                    gridDelegate: ArtworkCard.gridDelegate(
-                                      context,
-                                      availableWidth: constraints.maxWidth - 32,
-                                      artworks: artworks,
-                                    ),
-                                    itemCount: artworks.length,
-                                    itemBuilder: (context, index) {
-                                      final artwork = artworks[index];
-                                      final image = loaded.primaryImages[artwork.id];
-                                      return ArtworkCard(
-                                        artwork: artwork,
-                                        image: image,
-                                        onTap: () => context.go('/artwork/${artwork.id}'),
-                                      );
-                                    },
-                                  ),
-                                  if (loaded.hasMoreCatalogDisplay) ...[
-                                    const SizedBox(height: 20),
-                                    Center(
-                                      child: OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                                        ),
-                                        onPressed: () => context.read<CatalogCubit>().loadMoreArtworks(),
-                                        icon: const Icon(Icons.expand_more_rounded),
-                                        label: Text(
-                                          'Cargar más obras (${totalMatching - artworks.length} restantes)',
-                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 30),
-                                  ],
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
             ],
           );
         },

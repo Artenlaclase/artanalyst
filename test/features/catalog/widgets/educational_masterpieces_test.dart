@@ -76,9 +76,13 @@ void main() {
       artworks: loaded.restrictedArtworks,
       educationalArtworks: loaded.educationalArtworks,
     ))));
-    expect(find.text(loaded.restrictedArtworks.single.title), findsOneWidget);
+    final vertical = find.byWidgetPredicate((widget) =>
+      widget is Scrollable && widget.axisDirection == AxisDirection.down);
+    final mona = find.text(loaded.restrictedArtworks.single.title);
+    await tester.scrollUntilVisible(mona, 200, scrollable: vertical);
+    expect(mona, findsOneWidget);
     final last = find.text(educationalMasterpieces.last.title);
-    await tester.scrollUntilVisible(last, 300);
+    await tester.scrollUntilVisible(last, 300, scrollable: vertical);
     await tester.pumpAndSettle();
     expect(last, findsOneWidget);
     expect(find.byType(Image), findsNothing);

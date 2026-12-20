@@ -7,6 +7,12 @@ class EducationalMasterpiece {
   final String artist;
   final String date;
   final String movement;
+
+  /// Etiquetas de exploración editorial. No sustituyen la descripción
+  /// histórica ni indican nacionalidad jurídica o ubicación del museo.
+  final List<String> movementFacets;
+  final List<String> culturalContexts;
+  final List<String> relatedCountries;
   final String medium;
   final String dimensions;
   final String institution;
@@ -29,6 +35,9 @@ class EducationalMasterpiece {
     required this.artist,
     required this.date,
     required this.movement,
+    required this.movementFacets,
+    required this.culturalContexts,
+    required this.relatedCountries,
     required this.medium,
     required this.dimensions,
     required this.institution,
@@ -55,6 +64,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Pablo Picasso',
     date: '1937',
     movement: 'Cubismo y arte de denuncia',
+    movementFacets: ['Cubismo y antecedentes'],
+    culturalContexts: ['Vanguardias europeas', 'Arte y sociedad'],
+    relatedCountries: ['España', 'Francia'],
     medium: 'Óleo sobre lienzo',
     dimensions: '349,3 × 776,6 cm',
     institution: 'Museo Nacional Centro de Arte Reina Sofía, Madrid',
@@ -77,6 +89,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Salvador Dalí',
     date: '1931',
     movement: 'Surrealismo',
+    movementFacets: ['Surrealismo'],
+    culturalContexts: ['Vanguardias europeas'],
+    relatedCountries: ['España'],
     medium: 'Óleo sobre lienzo',
     dimensions: '24,1 × 33 cm',
     institution: 'Museum of Modern Art (MoMA), Nueva York',
@@ -98,6 +113,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Frida Kahlo',
     date: '1939',
     movement: 'Arte moderno mexicano · autorretrato',
+    movementFacets: ['Arte moderno mexicano'],
+    culturalContexts: ['Arte latinoamericano', 'Arte mexicano del siglo XX', 'Identidad y representación'],
+    relatedCountries: ['México'],
     medium: 'Óleo sobre tela',
     dimensions: '173,5 × 173 cm (registro Smithsonian)',
     institution: 'Museo de Arte Moderno (INBAL), Ciudad de México',
@@ -119,6 +137,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'René Magritte',
     date: '1929',
     movement: 'Surrealismo',
+    movementFacets: ['Surrealismo'],
+    culturalContexts: ['Vanguardias europeas', 'Identidad y representación'],
+    relatedCountries: ['Bélgica'],
     medium: 'Óleo sobre lienzo',
     dimensions: '23 3/4 × 31 15/16 × 1 pulg. (LACMA)',
     institution: 'Los Angeles County Museum of Art (LACMA)',
@@ -141,6 +162,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Henri Matisse',
     date: 'Principios de 1909',
     movement: 'Fauvismo y modernismo',
+    movementFacets: ['Fauvismo y modernismo'],
+    culturalContexts: ['Vanguardias europeas'],
+    relatedCountries: ['Francia'],
     medium: 'Óleo sobre lienzo',
     dimensions: '260,4 × 390,4 cm',
     institution: 'Museum of Modern Art (MoMA), Nueva York',
@@ -163,6 +187,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Pablo Picasso',
     date: 'Junio–julio de 1907',
     movement: 'Modernismo · antecedentes del cubismo',
+    movementFacets: ['Cubismo y antecedentes'],
+    culturalContexts: ['Vanguardias europeas'],
+    relatedCountries: ['España', 'Francia'],
     medium: 'Óleo sobre lienzo',
     dimensions: '243,9 × 233,7 cm',
     institution: 'Museum of Modern Art (MoMA), Nueva York',
@@ -185,6 +212,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Roberto Matta',
     date: '1944',
     movement: 'Surrealismo · arte chileno',
+    movementFacets: ['Surrealismo'],
+    culturalContexts: ['Arte latinoamericano', 'Intercambios transatlánticos'],
+    relatedCountries: ['Chile', 'Estados Unidos'],
     medium: 'Óleo sobre lienzo',
     dimensions: '195,6 × 251,5 cm',
     institution: 'Museum of Modern Art (MoMA), Nueva York',
@@ -206,6 +236,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Tarsila do Amaral',
     date: '1928',
     movement: 'Modernismo brasileño',
+    movementFacets: ['Modernismo brasileño'],
+    culturalContexts: ['Arte latinoamericano', 'Identidad y representación'],
+    relatedCountries: ['Brasil'],
     medium: 'Óleo sobre tela',
     dimensions: '84 × 72,5 cm',
     institution: 'MALBA, Buenos Aires',
@@ -227,6 +260,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Diego Rivera',
     date: '1934',
     movement: 'Muralismo mexicano',
+    movementFacets: ['Muralismo mexicano'],
+    culturalContexts: ['Arte latinoamericano', 'Arte mexicano del siglo XX', 'Arte y sociedad'],
+    relatedCountries: ['México'],
     medium: 'Fresco sobre bastidor metálico',
     dimensions: '4,80 × 11,45 m (folleto del museo)',
     institution: 'Museo del Palacio de Bellas Artes, Ciudad de México',
@@ -248,6 +284,9 @@ const educationalMasterpieces = <EducationalMasterpiece>[
     artist: 'Leonora Carrington',
     date: '1953',
     movement: 'Surrealismo · arte en México',
+    movementFacets: ['Surrealismo'],
+    culturalContexts: ['Arte latinoamericano', 'Arte mexicano del siglo XX', 'Intercambios transatlánticos'],
+    relatedCountries: ['México', 'Reino Unido'],
     medium: 'Óleo sobre lienzo',
     dimensions: '60 × 70 cm',
     institution: 'Museum of Modern Art (MoMA), Nueva York',

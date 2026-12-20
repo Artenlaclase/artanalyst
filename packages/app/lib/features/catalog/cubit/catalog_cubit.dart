@@ -84,6 +84,17 @@ class CatalogCubit extends Cubit<CatalogState> {
     }
   }
 
+  void filterByCountry(String? country) {
+    if (state is CatalogLoaded) {
+      final current = state as CatalogLoaded;
+      emit(current.copyWith(
+        filterCountry: country,
+        clearFilterCountry: country == null,
+        visibleCount: 6,
+      ));
+    }
+  }
+
   void search(String query) {
     if (state is CatalogLoaded) {
       final current = state as CatalogLoaded;
@@ -111,6 +122,7 @@ class CatalogCubit extends Cubit<CatalogState> {
         clearFilterSemaphore: true,
         clearFilterMovement: true,
         clearFilterArtist: true,
+        clearFilterCountry: true,
         searchQuery: '',
         visibleCount: 6,
       ));

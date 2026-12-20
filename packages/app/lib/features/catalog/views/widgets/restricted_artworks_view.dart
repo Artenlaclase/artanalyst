@@ -6,6 +6,8 @@ import '../../cubit/catalog_state.dart';
 import 'package:art_analyst_app/data/content/educational_masterpieces.dart';
 import 'educational_masterpiece_card.dart';
 import 'masterpiece_reading_style.dart';
+import 'package:art_analyst_app/data/content/masterpiece_discovery.dart';
+import 'masterpiece_discovery_controls.dart';
 
 /// Selector de las tres secciones; sin depender del tamaño del viewport global.
 class CatalogSectionSelector extends StatelessWidget {
@@ -84,23 +86,89 @@ class CatalogSectionSelector extends StatelessWidget {
 }
 
 /// Solo metadatos; esta vista no recibe URLs de imagen ni widgets de reproducción.
-class RestrictedArtworksView extends StatelessWidget {
+class RestrictedArtworksView extends StatefulWidget {
   final List<Artwork> artworks;
   final List<EducationalMasterpiece> educationalArtworks;
+
+  /// Las colecciones pequeñas se exploran directamente. Umbral configurable
+  /// para futuras ampliaciones sin reescribir ni eliminar el buscador.
+  final int discoveryThreshold;
+  static const defaultDiscoveryThreshold = 30;
+
   const RestrictedArtworksView({
     super.key,
     required this.artworks,
     this.educationalArtworks = const [],
-  });
+    this.discoveryThreshold = defaultDiscoveryThreshold,
+  }) : assert(discoveryThreshold >= 0);
+
+  @override
+  State<RestrictedArtworksView> createState() => _RestrictedArtworksViewState();
+}
+
+class _RestrictedArtworksViewState extends State<RestrictedArtworksView> {
+  final _searchController = TextEditingController();
+  late MasterpieceDiscovery _discovery;
+  String _query = '';
+  String? _movement;
+  String? _culturalContext;
+  String? _country;
+
+  bool get _showDiscovery => _discovery.entries.length > widget.discoveryThreshold;
+
+  void _loadDiscovery() {
+    _discovery = MasterpieceDiscovery(
+      restricted: widget.artworks,
+      educational: widget.educationalArtworks,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDiscovery();
+  }
+
+  @override
+  void didUpdateWidget(covariant RestrictedArtworksView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _loadDiscovery();
+    // Una incorporación o retiro del catálogo no deja filtros inválidos.
+    if (!_showDiscovery) {
+      _clearValues();
+    } else {
+      if (!_discovery.options(MasterpieceFacet.movement).contains(_movement)) _movement = null;
+      if (!_discovery.options(MasterpieceFacet.context).contains(_culturalContext)) _culturalContext = null;
+      if (!_discovery.options(MasterpieceFacet.country).contains(_country)) _country = null;
+    }
+  }
+
+  void _clearValues() {
+    _searchController.clear();
+    _query = '';
+    _movement = null;
+    _culturalContext = null;
+    _country = null;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final matches = !_showDiscovery ? _discovery.entries : _discovery.matching(
+      query: _query,
+      movement: _movement,
+      context: _culturalContext,
+      country: _country,
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Una columna de lectura centrada, sin líneas de extremo a extremo en
-        // monitores anchos. El selector general conserva su ancho y disposición.
         final edge = constraints.maxWidth > 984
             ? (constraints.maxWidth - 960) / 2
             : 12.0;
@@ -118,41 +186,69 @@ class RestrictedArtworksView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const MasterpieceBody('Una pintura antigua y su reproducción digital no son lo mismo. '
-              'Analiza distingue los derechos de la obra original de las condiciones '
-              'de uso de cada fotografía o archivo. Aquí encontrarás fichas con '
-              'semáforo rojo y obras de consulta externa sin reproducción incorporada. '
-              'Esto no significa que todas las fotografías de esas obras estén restringidas.'),
-            const SizedBox(height: 16),
+            // La información de derechos continúa disponible sin ocupar
+            // toda la primera pantalla.
             DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Padding(
-                padding: EdgeInsets.all(14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline, size: 20),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: MasterpieceBody('Información educativa abierta · Consulta las condiciones de '
-                        'la fuente antes de descargar, modificar o redistribuir imágenes.'),
-                    ),
-                  ],
-                ),
+              child: const ExpansionTile(
+                key: PageStorageKey('masterpiece-rights-intro'),
+                tilePadding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                childrenPadding: EdgeInsets.fromLTRB(14, 0, 14, 14),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: Text('Sobre los derechos de reproducción',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text('Consulta educativa sin reproducción incorporada'),
+                children: [
+                  MasterpieceBody('Una pintura antigua y su reproducción digital no son lo mismo. '
+                    'Analiza distingue los derechos de la obra original de las condiciones '
+                    'de uso de cada fotografía o archivo. Aquí encontrarás fichas con '
+                    'semáforo rojo y obras de consulta externa sin reproducción incorporada. '
+                    'Esto no significa que todas las fotografías de esas obras estén restringidas.'),
+                  SizedBox(height: 12),
+                  MasterpieceBody('Información educativa abierta · Consulta las condiciones de '
+                    'la fuente antes de descargar, modificar o redistribuir imágenes.'),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-            if (artworks.isEmpty && educationalArtworks.isEmpty)
-              const Text('No hay fichas con semáforo rojo en el catálogo actual.'),
-            for (final artwork in artworks) _RestrictedArtworkCard(artwork: artwork),
-            for (final entry in educationalArtworks)
-              EducationalMasterpieceCard(
-                key: PageStorageKey(entry.id),
-                entry: entry,
+            const SizedBox(height: 16),
+            if (_showDiscovery) ...[
+              MasterpieceDiscoveryControls(
+                discovery: _discovery,
+                searchController: _searchController,
+                query: _query,
+                movement: _movement,
+                culturalContext: _culturalContext,
+                country: _country,
+                onSearch: (value) => setState(() => _query = value),
+                onMovement: (value) => setState(() => _movement = value),
+                onContext: (value) => setState(() => _culturalContext = value),
+                onCountry: (value) => setState(() => _country = value),
+                onReset: () => setState(_clearValues),
+                resultCount: matches.length,
               ),
+              const SizedBox(height: 20),
+            ],
+            if (_discovery.entries.isEmpty)
+              const Text('No hay fichas con semáforo rojo en el catálogo actual.')
+            else if (matches.isEmpty)
+              const MasterpieceBody('No se encontraron obras maestras con estos criterios. '
+                'Prueba otra búsqueda o limpia los filtros.')
+            else
+              for (final discovery in matches)
+                if (discovery.restrictedArtwork != null)
+                  _RestrictedArtworkCard(
+                    key: ValueKey('restricted-row-${discovery.id}'),
+                    artwork: discovery.restrictedArtwork!,
+                    discovery: discovery,
+                  )
+                else
+                  EducationalMasterpieceCard(
+                    key: PageStorageKey(discovery.id),
+                    entry: discovery.educationalArtwork!,
+                  ),
           ],
         );
       },
@@ -162,7 +258,8 @@ class RestrictedArtworksView extends StatelessWidget {
 
 class _RestrictedArtworkCard extends StatelessWidget {
   final Artwork artwork;
-  const _RestrictedArtworkCard({required this.artwork});
+  final MasterpieceDiscoveryEntry discovery;
+  const _RestrictedArtworkCard({super.key, required this.artwork, required this.discovery});
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +325,8 @@ class _RestrictedArtworkCard extends StatelessWidget {
           MasterpieceMetadata(items: [
             if (details.isNotEmpty) MasterpieceMetadataItem('Datos de la obra', details),
             MasterpieceMetadataItem('Institución', 'Fuente de catálogo: $institution'),
+            MasterpieceMetadataItem('Países vinculados', discovery.countries.join(' · ')),
+            MasterpieceMetadataItem('Contexto cultural', discovery.contexts.join(' · ')),
           ]),
           if (entry != null) ...[
             gap,

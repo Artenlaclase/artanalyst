@@ -1,5 +1,6 @@
 import 'package:art_analyst_shared/shared.dart';
 import '../../../data/content/educational_masterpieces.dart';
+import '../../../data/content/catalog_discovery.dart';
 
 abstract class CatalogState {
   const CatalogState();
@@ -21,6 +22,7 @@ class CatalogLoaded extends CatalogState {
   final LicenseSemaphore? filterSemaphore;
   final String? filterMovement;
   final String? filterArtist;
+  final String? filterCountry;
   final String searchQuery;
   final int visibleCount;
 
@@ -45,6 +47,7 @@ class CatalogLoaded extends CatalogState {
     this.filterSemaphore,
     this.filterMovement,
     this.filterArtist,
+    this.filterCountry,
     this.searchQuery = '',
     this.visibleCount = 6,
     this.isMuseumSearchMode = false,
@@ -72,6 +75,8 @@ class CatalogLoaded extends CatalogState {
     bool clearFilterMovement = false,
     String? filterArtist,
     bool clearFilterArtist = false,
+    String? filterCountry,
+    bool clearFilterCountry = false,
     String? searchQuery,
     int? visibleCount,
     bool? isMuseumSearchMode,
@@ -95,6 +100,7 @@ class CatalogLoaded extends CatalogState {
       filterSemaphore: clearFilterSemaphore ? null : (filterSemaphore ?? this.filterSemaphore),
       filterMovement: clearFilterMovement ? null : (filterMovement ?? this.filterMovement),
       filterArtist: clearFilterArtist ? null : (filterArtist ?? this.filterArtist),
+      filterCountry: clearFilterCountry ? null : (filterCountry ?? this.filterCountry),
       searchQuery: searchQuery ?? this.searchQuery,
       visibleCount: visibleCount ?? this.visibleCount,
       isMuseumSearchMode: isMuseumSearchMode ?? this.isMuseumSearchMode,
@@ -136,7 +142,7 @@ class CatalogLoaded extends CatalogState {
 
       // En la pantalla inicial (sin búsqueda, sin filtro rojo específico):
       // Ocultar obras con derechos reservados solo si no se filtró explícitamente
-      if (!isSearching && !explicitlyFilteredRed && filterSemaphore == null && filterMovement == null && filterArtist == null) {
+      if (!isSearching && !explicitlyFilteredRed && filterSemaphore == null && filterMovement == null && filterArtist == null && filterCountry == null) {
         if (img?.semaphoreColor == LicenseSemaphore.red) {
           return false;
         }
@@ -148,24 +154,17 @@ class CatalogLoaded extends CatalogState {
       if (filterSemaphore != null && img?.semaphoreColor != filterSemaphore) {
         return false;
       }
-      if (filterMovement != null && filterMovement!.isNotEmpty) {
-        if ((a.department ?? '').toLowerCase() != filterMovement!.toLowerCase()) {
-          return false;
-        }
+      if (!matchesCatalogFacet(filterMovement, catalogFacetLabel(a.department))) {
+        return false;
       }
-      if (filterArtist != null && filterArtist!.isNotEmpty) {
-        if (!(a.artistName ?? '').toLowerCase().contains(filterArtist!.toLowerCase())) {
-          return false;
-        }
+      if (!matchesCatalogFacet(filterArtist, catalogFacetLabel(a.artistName),
+          contains: true)) {
+        return false;
       }
-      if (isSearching) {
-        final q = searchQuery.toLowerCase().trim();
-        final matchTitle = a.title.toLowerCase().contains(q);
-        final matchArtist = (a.artistName ?? '').toLowerCase().contains(q);
-        final matchMovement = (a.department ?? '').toLowerCase().contains(q);
-        final matchSource = a.source.toLowerCase().contains(q);
-        if (!matchTitle && !matchArtist && !matchMovement && !matchSource) return false;
+      if (!matchesCatalogFacet(filterCountry, catalogArtistCountry(a))) {
+        return false;
       }
+      if (isSearching && !matchesCatalogQuery(a, searchQuery)) return false;
       return true;
     }).toList();
   }
@@ -173,6 +172,24 @@ class CatalogLoaded extends CatalogState {
   /// Fichas rojas: clasificación existente, sin reinterpretar derechos.
   List<Artwork> get restrictedArtworks => artworks.where((artwork) =>
       primaryImages[artwork.id]?.semaphoreColor == LicenseSemaphore.red).toList();
+
+  /// Las opciones se obtienen de toda la colección ordinaria, no de una
+  /// página ni de la selección actual. Nunca incluyen fichas rojas.
+  List<Artwork> get ordinaryArtworks => artworks.where((artwork) =>
+      primaryImages[artwork.id]?.semaphoreColor != LicenseSemaphore.red).toList();
+
+  List<String> get catalogMovementOptions =>
+      catalogFacetOptions(ordinaryArtworks, (a) => catalogFacetLabel(a.department));
+
+  List<String> get catalogArtistOptions =>
+      catalogFacetOptions(ordinaryArtworks, (a) => catalogFacetLabel(a.artistName));
+
+  List<String> get catalogCountryOptions =>
+      catalogFacetOptions(ordinaryArtworks, catalogArtistCountry);
+
+  bool get hasCatalogFilters => searchQuery.trim().isNotEmpty ||
+      filterSource != null || filterSemaphore != null ||
+      filterMovement != null || filterArtist != null || filterCountry != null;
 
   /// Totales independientes de filtros, paginación y resultados remotos.
   int get ordinaryRegisteredCount => artworks.length - restrictedArtworks.length;
@@ -207,7 +224,7 @@ class CatalogLoaded extends CatalogState {
   /// Solo explica la exclusión por política inicial cuando no hay filtros activos.
   int get initiallyHiddenRestrictedCount {
     if (searchQuery.trim().isNotEmpty || filterSource != null ||
-        filterSemaphore != null || filterMovement != null || filterArtist != null) {
+        filterSemaphore != null || filterMovement != null || filterArtist != null || filterCountry != null) {
       return 0;
     }
     return artworks.where((a) =>
