@@ -6,6 +6,7 @@ import 'analysis_state.dart';
 class AnalysisCubit extends Cubit<AnalysisState> {
   final ArtworkRepository _repository;
   final String userId;
+  int _loadGeneration = 0;
 
   AnalysisCubit({
     required ArtworkRepository repository,
@@ -14,10 +15,14 @@ class AnalysisCubit extends Cubit<AnalysisState> {
         super(const AnalysisInitial());
 
   Future<void> loadArtworkAnalysis(Artwork artwork, ArtworkImage? image) async {
+    if (isClosed) return;
+    final generation = ++_loadGeneration;
     emit(const AnalysisLoading());
     try {
       final guides = await _repository.fetchGuides(artwork.id);
       final progressList = await _repository.fetchUserProgress(userId, artwork.id);
+
+      if (isClosed || generation != _loadGeneration) return;
 
       // Collect initial regions from progress or provide defaults
       final regions = <AnnotationRegion>[];
@@ -33,6 +38,7 @@ class AnalysisCubit extends Cubit<AnalysisState> {
         userProgress: progressList,
       ));
     } catch (e) {
+      if (isClosed || generation != _loadGeneration) return;
       emit(AnalysisError('Error al cargar guías de análisis: $e'));
     }
   }

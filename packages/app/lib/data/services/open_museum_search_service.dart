@@ -297,11 +297,34 @@ class OpenMuseumSearchService {
     );
   }
 
+  /// Rehidrata un archivo exacto mediante su pageid, sin buscar por título
+  /// ni reutilizar licencias de otro archivo. El mismo evaluador de búsqueda
+  /// vuelve a comprobar sus derechos; nunca reactiva fuentes suspendidas.
+  Future<OpenMuseumSearchResult> fetchWikimediaById(String pageId) async {
+    const empty = OpenMuseumSearchResult(
+      artworks: [], images: {}, publicDomainCount: 0, creativeCommonsCount: 0,
+    );
+    if (!RegExp(r'^[1-9][0-9]{0,14}$').hasMatch(pageId)) return empty;
+    final items = await _searchWikimediaCommons(
+      '', onlyPublicDomain: false, limit: 1, exactPageId: pageId,
+    );
+    for (final item in items) {
+      if (item.artwork.id != 'live-wiki-$pageId') continue;
+      return OpenMuseumSearchResult(
+        artworks: [item.artwork], images: {item.artwork.id: item.image},
+        publicDomainCount: item.image.semaphoreColor == LicenseSemaphore.green ? 1 : 0,
+        creativeCommonsCount: item.image.semaphoreColor == LicenseSemaphore.yellow ? 1 : 0,
+      );
+    }
+    return empty;
+  }
+
   /// Consulta la API oficial de Wikimedia Commons (CORS `*` en JSON e imágenes).
   Future<List<_RemoteItem>> _searchWikimediaCommons(
     String query, {
     required bool onlyPublicDomain,
     required int limit,
+    String? exactPageId,
   }) async {
     try {
       // Añadimos filtro de bitmap y orientación a pintura/obra si la búsqueda es corta
@@ -314,10 +337,14 @@ class OpenMuseumSearchService {
 
       final uri = Uri.https('commons.wikimedia.org', '/w/api.php', {
         'action': 'query',
-        'generator': 'search',
-        'gsrnamespace': '6',
-        'gsrlimit': (limit + 8).toString(), // pedimos margen para filtrar licencias estrictamente
-        'gsrsearch': searchTerms,
+        if (exactPageId != null)
+          'pageids': exactPageId
+        else ...{
+          'generator': 'search',
+          'gsrnamespace': '6',
+          'gsrlimit': (limit + 8).toString(),
+          'gsrsearch': searchTerms,
+        },
         'prop': 'imageinfo',
         'iiprop': 'url|extmetadata|size|mime|sha1',
         'iiurlwidth': '960',
@@ -337,6 +364,8 @@ class OpenMuseumSearchService {
       for (final entry in pages.entries) {
         final page = entry.value as Map<String, dynamic>;
         final pageId = page['pageid']?.toString() ?? entry.key;
+        if (exactPageId != null &&
+            (pageId != exactPageId || page['ns'] != 6)) continue;
         final rawFileTitle = (page['title'] as String? ?? '').replaceFirst('File:', '');
         final imageInfoList = page['imageinfo'] as List<dynamic>?;
         if (imageInfoList == null || imageInfoList.isEmpty) continue;

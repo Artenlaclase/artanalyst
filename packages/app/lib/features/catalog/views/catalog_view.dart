@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:art_analyst_app/core/router/app_routes.dart';
 import '../cubit/catalog_cubit.dart';
 import '../cubit/catalog_state.dart';
 import 'widgets/artwork_card.dart';
@@ -85,17 +86,17 @@ class CatalogView extends StatelessWidget {
                 IconButton(
                   tooltip: 'Sesión: 20 Autorretratos en Dominio Público',
                   icon: const Icon(Icons.face_retouching_natural_rounded),
-                  onPressed: () => context.go('/session/self-portraits'),
+                  onPressed: () => context.go(AppRoutes.portraits),
                 ),
                 IconButton(
                   tooltip: 'Guía Metodológica y Estudio de Arte',
                   icon: const Icon(Icons.auto_stories_rounded),
-                  onPressed: () => context.go('/study'),
+                  onPressed: () => context.go(AppRoutes.study),
                 ),
                 IconButton(
                   tooltip: 'Guía de Licencias y Derechos',
                   icon: const Icon(Icons.help_outline_rounded),
-                  onPressed: () => context.go('/licenses-guide'),
+                  onPressed: () => context.go(AppRoutes.licenses),
                 ),
                 const SizedBox(width: 8),
               ],
@@ -153,7 +154,11 @@ class CatalogView extends StatelessWidget {
                     onSelectQuery: (query) {
                       context.read<CatalogCubit>().searchOpenMuseums(query);
                     },
-                    onOpenArtwork: (id) => context.go('/artwork/$id'),
+                    onOpenArtwork: (id) {
+                      final artwork = loaded.findArtworkById(id);
+                      context.go(artwork == null ? AppRoutes.artworkById(id)
+                          : AppRoutes.artwork(artwork));
+                    },
                   ),
                 )
               else
@@ -213,7 +218,7 @@ class CatalogView extends StatelessWidget {
                                   return ArtworkCard(
                                     artwork: artwork,
                                     image: loaded.primaryImages[artwork.id],
-                                    onTap: () => context.go('/artwork/${artwork.id}'),
+                                    onTap: () => context.go(AppRoutes.artwork(artwork)),
                                   );
                                 },
                               ),

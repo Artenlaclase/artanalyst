@@ -1,9 +1,12 @@
+import 'artwork_slug.dart';
+
 /// Representation of an artwork metadata record in ArtAnalyst.
 class Artwork {
   final String id;
   final String externalId;
   final String source; // 'met', 'cleveland', 'getty', 'smithsonian', 'louvre', 'wikimedia'
   final String title;
+  final String? slug;
   final String? artistName;
   final String? dateDisplay;
   final String? medium;
@@ -19,6 +22,7 @@ class Artwork {
     required this.externalId,
     required this.source,
     required this.title,
+    this.slug,
     this.artistName,
     this.dateDisplay,
     this.medium,
@@ -30,12 +34,41 @@ class Artwork {
     this.department,
   });
 
+  static String? curatedSlugForId(String id) => curatedArtworkSlugs[id];
+
+  static String? curatedIdForSlug(String slug) {
+    for (final entry in curatedArtworkSlugs.entries) {
+      if (entry.value == slug) return entry.key;
+    }
+    return null;
+  }
+
+  static String? wikiPageIdForRoute(String value) => wikimediaPageIdFromRoute(value);
+
+  /// Curated aliases take precedence to preserve published links. Remote
+  /// Wikimedia files carry the exact page ID independently of the title.
+  String get effectiveSlug {
+    final curated = curatedSlugForId(id);
+    if (curated != null) return curated;
+    final pageId = wikimediaPageIdFromRoute(id);
+    if (source == 'wikimedia' && pageId != null && externalId == pageId) {
+      final prefix = humanSlug(title);
+      return '$prefix--wiki-$pageId';
+    }
+    final stored = slug;
+    if (stored != null && validCuratedSlug(stored)) return stored;
+    // An unclassified future record can still be opened using its ID.
+    // Register a stable slug before including it in a public sitemap.
+    return id;
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'external_id': externalId,
       'source': source,
       'title': title,
+      if (slug != null) 'slug': slug,
       'artist_name': artistName,
       'date_display': dateDisplay,
       'medium': medium,
@@ -54,6 +87,7 @@ class Artwork {
       externalId: json['external_id'] as String,
       source: json['source'] as String,
       title: json['title'] as String,
+      slug: json['slug'] as String?,
       artistName: json['artist_name'] as String?,
       dateDisplay: json['date_display'] as String?,
       medium: json['medium'] as String?,
@@ -71,6 +105,7 @@ class Artwork {
     String? externalId,
     String? source,
     String? title,
+    String? slug,
     String? artistName,
     String? dateDisplay,
     String? medium,
@@ -86,6 +121,7 @@ class Artwork {
       externalId: externalId ?? this.externalId,
       source: source ?? this.source,
       title: title ?? this.title,
+      slug: slug ?? this.slug,
       artistName: artistName ?? this.artistName,
       dateDisplay: dateDisplay ?? this.dateDisplay,
       medium: medium ?? this.medium,

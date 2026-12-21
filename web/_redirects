@@ -1,0 +1,11 @@
+# DEC-13: known SPA routes; no catch-all that could rewrite JS or images.
+/catalogo /index.html 200
+/catalog /index.html 200
+/estudio /index.html 200
+/study /index.html 200
+/autorretratos /index.html 200
+/session/self-portraits /index.html 200
+/semaforo-legal /index.html 200
+/licenses-guide /index.html 200
+/obra/* /index.html 200
+/artwork/* /index.html 200

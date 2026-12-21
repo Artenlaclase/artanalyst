@@ -3,72 +3,76 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:art_analyst_app/features/catalog/views/catalog_view.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_cubit.dart';
-import 'package:art_analyst_app/features/catalog/cubit/catalog_state.dart';
-import 'package:art_analyst_app/features/analysis/views/analysis_view.dart';
-import 'package:art_analyst_app/features/analysis/cubit/analysis_cubit.dart';
 import 'package:art_analyst_app/features/guide/views/license_guide_view.dart';
 import 'package:art_analyst_app/features/study/views/study_view.dart';
 import 'package:art_analyst_app/features/session/views/self_portraits_session_view.dart';
 import 'package:art_analyst_app/features/welcome/views/welcome_view.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
-
-final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
-final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
+import 'app_routes.dart';
+import 'artwork_route_view.dart';
 
 class AppRouter {
-  static GoRouter createRouter() {
+  static GoRouter createRouter({String? initialLocation}) {
+    final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+    final shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
     return GoRouter(
-      navigatorKey: _rootNavigatorKey,
-      initialLocation: '/',
+      navigatorKey: rootNavigatorKey,
+      initialLocation: initialLocation ?? '/',
+      overridePlatformDefaultLocation: initialLocation != null,
+      redirect: (context, state) => AppRoutes.redirect(state.uri),
+      errorBuilder: (context, state) => Scaffold(
+        body: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('No encontramos esta página.', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => context.go(AppRoutes.catalog),
+              child: const Text('Volver al catálogo'),
+            ),
+          ]),
+        )),
+      ),
       routes: [
-        GoRoute(
-          path: '/',
-          builder: (context, state) => const WelcomeView(),
-        ),
+        GoRoute(path: '/', builder: (context, state) => const WelcomeView()),
+        // Explicit aliases ensure that existing internal links and bookmarks
+        // still participate in GoRouter's normal redirect processing.
+        for (final legacy in [
+          '/catalog', '/study', '/session/self-portraits', '/licenses-guide',
+          '/artwork/:id',
+        ])
+          GoRoute(path: legacy, redirect: (context, state) => AppRoutes.redirect(state.uri)),
         ShellRoute(
-          navigatorKey: _shellNavigatorKey,
-          builder: (context, state, child) {
-            return ScaffoldWithNavigation(child: child);
-          },
+          navigatorKey: shellNavigatorKey,
+          builder: (context, state, child) => ScaffoldWithNavigation(child: child),
           routes: [
             GoRoute(
-              path: '/catalog',
+              path: AppRoutes.catalog,
               builder: (context, state) => const CatalogView(),
             ),
             GoRoute(
-              path: '/artwork/:id',
+              path: '/obra/:slug',
               builder: (context, state) {
-                final id = state.pathParameters['id']!;
-                // Trigger load in AnalysisCubit
-                final catalogState = context.read<CatalogCubit>().state;
-                if (catalogState is CatalogLoaded) {
-                  final artwork = catalogState.findArtworkById(id);
-                  if (artwork != null) {
-                    final image = catalogState.findImageById(id);
-                    context.read<AnalysisCubit>().loadArtworkAnalysis(artwork, image);
-                  }
-                }
-                return AnalysisView(artworkId: id);
+                final reference = state.pathParameters['slug']!;
+                return ArtworkRouteView(key: ValueKey(reference), reference: reference);
               },
             ),
             GoRoute(
-              path: '/study',
+              path: AppRoutes.study,
               builder: (context, state) {
-                final tabStr = state.uri.queryParameters['tab'];
-                final tab = int.tryParse(tabStr ?? '0') ?? 0;
+                final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0;
                 return StudyView(initialTab: tab);
               },
             ),
             GoRoute(
-              path: '/session/self-portraits',
+              path: AppRoutes.portraits,
               builder: (context, state) {
-                final tabStr = state.uri.queryParameters['tab'];
-                final tab = int.tryParse(tabStr ?? '0') ?? 0;
+                final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0;
                 return SelfPortraitsSessionView(initialTab: tab);
               },
             ),
             GoRoute(
-              path: '/licenses-guide',
+              path: AppRoutes.licenses,
               builder: (context, state) => const LicenseGuideView(),
             ),
           ],
@@ -86,10 +90,10 @@ class ScaffoldWithNavigation extends StatelessWidget {
 
   int _calculateSelectedIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/session/self-portraits')) return 1;
-    if (location.startsWith('/study')) return 2;
-    if (location.startsWith('/licenses-guide')) return 3;
-    if (location.startsWith('/catalog') || location.startsWith('/artwork')) return 0;
+    if (location.startsWith(AppRoutes.portraits)) return 1;
+    if (location.startsWith(AppRoutes.study)) return 2;
+    if (location.startsWith(AppRoutes.licenses)) return 3;
+    if (location.startsWith(AppRoutes.catalog) || location.startsWith('/obra/')) return 0;
     return 0;
   }
 
@@ -98,16 +102,16 @@ class ScaffoldWithNavigation extends StatelessWidget {
       case 0:
         context.read<CatalogCubit>().filterBySemaphore(null);
         context.read<CatalogCubit>().search('');
-        context.go('/catalog');
+        context.go(AppRoutes.catalog);
         break;
       case 1:
-        context.go('/session/self-portraits');
+        context.go(AppRoutes.portraits);
         break;
       case 2:
-        context.go('/study');
+        context.go(AppRoutes.study);
         break;
       case 3:
-        context.go('/licenses-guide');
+        context.go(AppRoutes.licenses);
         break;
     }
   }

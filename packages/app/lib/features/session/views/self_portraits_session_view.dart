@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:art_analyst_app/core/router/app_routes.dart';
 import 'package:art_analyst_shared/shared.dart';
 import 'package:art_analyst_app/core/widgets/smart_artwork_image.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_cubit.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_state.dart';
-import 'package:art_analyst_app/features/analysis/cubit/analysis_cubit.dart';
 
 /// Vista interactiva dedicada a la Sesión Pedagógica de Autorretratos en Dominio Público.
 /// Diseñada para estudiantes y docentes: incluye galería filtrada de las 20 obras,
@@ -63,9 +63,8 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
     super.dispose();
   }
 
-  void _openArtworkAnalysis(BuildContext context, Artwork artwork, ArtworkImage? image) {
-    context.read<AnalysisCubit>().loadArtworkAnalysis(artwork, image);
-    context.go('/artwork/${artwork.id}');
+  void _openArtworkAnalysis(BuildContext context, Artwork artwork) {
+    context.go(AppRoutes.artwork(artwork));
   }
 
   @override
@@ -83,7 +82,7 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
             : IconButton(
                 icon: const Icon(Icons.arrow_back),
                 tooltip: 'Volver al catálogo',
-                onPressed: () => context.go('/catalog'),
+                onPressed: () => context.go(AppRoutes.catalog),
               ),
         titleSpacing: isMobile ? 12 : null,
         title: Row(
@@ -377,7 +376,7 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
-        onTap: () => _openArtworkAnalysis(context, artwork, image),
+        onTap: () => _openArtworkAnalysis(context, artwork),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -491,7 +490,7 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.tonalIcon(
-                        onPressed: () => _openArtworkAnalysis(context, artwork, image),
+                        onPressed: () => _openArtworkAnalysis(context, artwork),
                         icon: const Icon(Icons.analytics_outlined, size: 16),
                         label: const Text('Analizar en Visor', style: TextStyle(fontSize: 12.5)),
                         style: FilledButton.styleFrom(
@@ -803,7 +802,7 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
                       style: const TextStyle(fontSize: 12),
                     ),
                     trailing: FilledButton.tonal(
-                      onPressed: () => _openArtworkAnalysis(context, art, img),
+                      onPressed: () => _openArtworkAnalysis(context, art),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         visualDensity: VisualDensity.compact,

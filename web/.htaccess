@@ -1,0 +1,8 @@
+# DEC-13: Flutter SPA routes, preserving existing physical files and folders.
+DirectoryIndex index.html
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(catalogo|catalog|estudio|study|autorretratos|session/self-portraits|semaforo-legal|licenses-guide|obra/[^/]+|artwork/[^/]+)/?$ index.html [QSA,L]
+</IfModule>
