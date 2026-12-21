@@ -8,12 +8,14 @@ class BackendDiagnostics extends StatefulWidget {
   final BackendConfig config;
   final Widget child;
   final IdentityReader reader;
+  final VoidCallback? onOpenAccount;
 
   const BackendDiagnostics({
     super.key,
     required this.config,
     required this.child,
     this.reader = readSupabaseIdentities,
+    this.onOpenAccount,
   });
 
   @override
@@ -73,55 +75,106 @@ class _BackendDiagnosticsState extends State<BackendDiagnostics> {
     final foreground = verified || _checking
         ? theme.colorScheme.onSecondaryContainer
         : theme.colorScheme.onErrorContainer;
-    return Column(
-      children: [
-        Material(
-          color: color,
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-              child: Row(
-                children: [
-                  Icon(
-                    verified ? Icons.cloud_done_outlined : Icons.cloud_outlined,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Measure the actual available width, not the platform screen size.
+        // Enlarged text needs a wider breakpoint as well.
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final compact = constraints.maxWidth < 560 * textScale;
+        final status = Row(
+          children: [
+            Icon(
+              verified ? Icons.cloud_done_outlined : Icons.cloud_outlined,
+              color: foreground,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _message,
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: foreground,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _message,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: foreground,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // MaterialApp.router.builder is above the Navigator's
-                  // Overlay. Do not use Tooltip here; retain a semantic label
-                  // and an explicit visible action that needs no Overlay.
-                  Semantics(
-                    label: 'Comprobar Supabase de nuevo',
-                    child: TextButton(
-                      key: const ValueKey('backend-retry'),
-                      onPressed: _checking ||
-                              widget.config.status != BackendConfigStatus.ready
-                          ? null
-                          : _check,
-                      style: TextButton.styleFrom(foregroundColor: foreground),
-                      child: const Icon(Icons.refresh),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
+          ],
+        );
+        final actions = <Widget>[
+          if (widget.onOpenAccount != null)
+            TextButton(
+              key: const ValueKey('backend-account'),
+              onPressed: widget.onOpenAccount,
+              style: TextButton.styleFrom(foregroundColor: foreground),
+              child: const Text('Cuenta'),
+            ),
+          // MaterialApp.router.builder is above the Navigator's Overlay.
+          // Keep the accessible label without introducing a Tooltip.
+          Semantics(
+            label: 'Comprobar Supabase de nuevo',
+            child: TextButton(
+              key: const ValueKey('backend-retry'),
+              onPressed: _checking ||
+                      widget.config.status != BackendConfigStatus.ready
+                  ? null
+                  : _check,
+              style: TextButton.styleFrom(foregroundColor: foreground),
+              child: const Icon(Icons.refresh),
+            ),
           ),
-        ),
-        Expanded(child: widget.child),
-      ],
+        ];
+        final content = compact
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Keep controls visible even when the status must scroll.
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: actions,
+                  ),
+                  status,
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: status),
+                  ...actions,
+                ],
+              );
+
+        return Column(
+          children: [
+            Material(
+              color: color,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  // Reserve the majority of the viewport for the Navigator.
+                  // In short windows the complete status remains scrollable.
+                  maxHeight: constraints.maxHeight * 0.45,
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: SingleChildScrollView(
+                    primary: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 2,
+                      ),
+                      child: content,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(child: widget.child),
+          ],
+        );
+      },
     );
   }
 }

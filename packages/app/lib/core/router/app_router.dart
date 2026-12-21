@@ -8,11 +8,13 @@ import 'package:art_analyst_app/features/study/views/study_view.dart';
 import 'package:art_analyst_app/features/session/views/self_portraits_session_view.dart';
 import 'package:art_analyst_app/features/welcome/views/welcome_view.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
+import '../../features/account/data/account_gateway.dart';
+import '../../features/account/views/account_view.dart';
 import 'app_routes.dart';
 import 'artwork_route_view.dart';
 
 class AppRouter {
-  static GoRouter createRouter({String? initialLocation}) {
+  static GoRouter createRouter({String? initialLocation, AccountGateway? accountGateway}) {
     final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
     final shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
     return GoRouter(
@@ -35,6 +37,11 @@ class AppRouter {
       ),
       routes: [
         GoRoute(path: '/', builder: (context, state) => const WelcomeView()),
+        if (accountGateway != null)
+          GoRoute(
+            path: AppRoutes.account,
+            builder: (context, state) => AccountView(gateway: accountGateway),
+          ),
         // Explicit aliases ensure that existing internal links and bookmarks
         // still participate in GoRouter's normal redirect processing.
         for (final legacy in [
