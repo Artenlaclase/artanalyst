@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'core/backend/backend_config.dart';
+import 'core/backend/backend_diagnostics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:art_analyst_app/core/theme/app_theme.dart';
 import 'package:art_analyst_app/core/router/app_router.dart';
@@ -12,13 +14,22 @@ void main() {
   configureUrlStrategy();
   final repository = ArtworkRepository();
 
-  runApp(ArtAnalystApp(repository: repository));
+  runApp(ArtAnalystApp(
+    repository: repository,
+    backendConfig: BackendConfig.fromEnvironment(),
+  ));
 }
 
 class ArtAnalystApp extends StatelessWidget {
   final ArtworkRepository repository;
 
-  const ArtAnalystApp({super.key, required this.repository});
+  final BackendConfig backendConfig;
+
+  const ArtAnalystApp({
+    super.key,
+    required this.repository,
+    this.backendConfig = const BackendConfig.disabled(),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +49,10 @@ class ArtAnalystApp extends StatelessWidget {
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.system,
         routerConfig: AppRouter.createRouter(),
+        builder: (context, child) => BackendDiagnostics(
+          config: backendConfig,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
     );
   }
