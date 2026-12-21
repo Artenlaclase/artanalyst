@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/backend/backend_config.dart';
+import 'teacher_access_gateway.dart';
 
 class AccountProfile {
   final String id;
@@ -41,9 +42,19 @@ class AccountInput {
 
 /// Lazily initialize the official Flutter SDK only when opening /cuenta.
 /// Supabase owns session persistence and refresh. No local token copies.
-class SupabaseAccountGateway implements AccountGateway {
+class SupabaseAccountGateway implements AccountGateway, TeacherAccessGateway {
   final BackendConfig config;
   SupabaseAccountGateway(this.config);
+
+  // The global local-account navigation remains usable during network work.
+  // Refuse concurrent identity mutations rather than replacing another session.
+  bool _authMutationInFlight = false;
+  Future<T> _withAuthMutation<T>(Future<T> Function() work) async {
+    if (_authMutationInFlight) throw StateError('Another session operation is running');
+    _authMutationInFlight = true;
+    try { return await work(); }
+    finally { _authMutationInFlight = false; }
+  }
 
   Future<void>? _initializing;
   SupabaseClient? _client;
@@ -86,7 +97,8 @@ class SupabaseAccountGateway implements AccountGateway {
       .distinct();
 
   @override
-  Future<void> register(String email, String password) async {
+  Future<void> register(String email, String password) => _withAuthMutation(() async {
+    if (userId != null) throw StateError('Sign out before changing identity');
     if (!AccountInput.email(email) || !AccountInput.newPassword(password)) {
       throw const FormatException('Invalid account input');
     }
@@ -94,13 +106,14 @@ class SupabaseAccountGateway implements AccountGateway {
     if (result.session != null) {
       // In this phase confirmation is mandatory. If local Auth still uses
       // its old config, do not leave a newly unverified session active.
-      await signOut();
+      await _signOutInternal();
       throw StateError('Email confirmation was not required by server');
     }
-  }
+  });
 
   @override
-  Future<void> confirm(String email, String code) async {
+  Future<void> confirm(String email, String code) => _withAuthMutation(() async {
+    if (userId != null) throw StateError('Sign out before changing identity');
     if (!AccountInput.email(email) || !AccountInput.code(code)) {
       throw const FormatException('Invalid code input');
     }
@@ -108,10 +121,11 @@ class SupabaseAccountGateway implements AccountGateway {
       email: email.trim(), token: code.trim(), type: OtpType.email,
     );
     if (result.session == null) throw StateError('No verified session');
-  }
+  });
 
   @override
-  Future<void> signIn(String email, String password) async {
+  Future<void> signIn(String email, String password) => _withAuthMutation(() async {
+    if (userId != null) throw StateError('Sign out before changing identity');
     if (!AccountInput.email(email) || password.isEmpty) {
       throw const FormatException('Invalid credentials');
     }
@@ -119,10 +133,12 @@ class SupabaseAccountGateway implements AccountGateway {
       email: email.trim(), password: password,
     );
     if (result.session == null) throw StateError('No session');
-  }
+  });
 
   @override
-  Future<void> signOut() async {
+  Future<void> signOut() => _withAuthMutation(_signOutInternal);
+
+  Future<void> _signOutInternal() async {
     if (userId != null) await _ready.auth.signOut(scope: SignOutScope.local);
     if (userId != null) throw StateError('Session not closed');
   }
@@ -135,7 +151,7 @@ class SupabaseAccountGateway implements AccountGateway {
   }
 
   @override
-  Future<void> recover(String email, String code, String password) async {
+  Future<void> recover(String email, String code, String password) => _withAuthMutation(() async {
     if (!AccountInput.email(email) || !AccountInput.code(code) ||
         !AccountInput.newPassword(password) || userId != null) {
       throw const FormatException('Invalid recovery input');
@@ -151,9 +167,9 @@ class SupabaseAccountGateway implements AccountGateway {
     } finally {
       // The verified recovery session is not a permanent login. Close it,
       // including when updateUser fails. Never report success if close fails.
-      if (userId != null) await signOut();
+      if (userId != null) await _signOutInternal();
     }
-  }
+  });
 
   AccountProfile _parse(Map<String, dynamic>? row, String expected) {
     if (row == null || row['id'] != expected || userId != expected) {
@@ -186,4 +202,132 @@ class SupabaseAccountGateway implements AccountGateway {
         .eq('id', id).select('id,display_name').maybeSingle();
     return _parse(row, id);
   }
+
+  @override
+  bool get isAnonymous => _client?.auth.currentSession?.user.isAnonymous == true;
+
+  String _requireAnonymous() {
+    final id = _requireUser();
+    if (!isAnonymous) throw StateError('Student session required');
+    return id;
+  }
+
+  void _ensureSameUser(String id, {required bool anonymous}) {
+    if (userId != id || isAnonymous != anonymous) {
+      throw StateError('Session changed');
+    }
+  }
+
+  @override
+  Future<StudentAccess> loadStudentAccess() async {
+    final id = _requireAnonymous();
+    final profile = await loadProfile();
+    _ensureSameUser(id, anonymous: true);
+    final result = await _ready.rpc('student_access_until');
+    _ensureSameUser(id, anonymous: true);
+    final until = result == null ? null : DateTime.parse(result as String);
+    return StudentAccess(id, profile.alias, until);
+  }
+
+  @override
+  Future<bool> redeemCode(String input) => _withAuthMutation(() async {
+    final code = AccessInput.normalizeCode(input);
+    if (code == null) throw const FormatException('Invalid teacher code');
+    if (userId == null) {
+      // Only after explicit submission of a syntactically valid code.
+      final result = await _ready.auth.signInAnonymously();
+      final session = result.session;
+      if (session == null || !session.user.isAnonymous || userId != session.user.id) {
+        throw StateError('No anonymous session');
+      }
+    }
+    final id = _requireAnonymous();
+    final result = await _ready.rpc('redeem_teacher_code', params: {'p_code': code});
+    _ensureSameUser(id, anonymous: true);
+    if (result != null && result is! String) throw const FormatException('Invalid redemption');
+    // Keep anonymous identity even on denial; retries cannot create another user.
+    return result != null;
+  });
+
+  @override
+  Future<StudentAccess> saveStudentAlias(String alias) async {
+    final id = _requireAnonymous();
+    await saveAlias(alias);
+    _ensureSameUser(id, anonymous: true);
+    return loadStudentAccess();
+  }
+
+  String _requireAdult() {
+    final id = _requireUser();
+    if (isAnonymous) throw StateError('Adult session required');
+    return id;
+  }
+
+  @override
+  Future<List<TeacherCode>?> listTeacherCodes() async {
+    if (userId == null || isAnonymous) return null;
+    final id = _requireAdult();
+    try {
+      final result = await _ready.rpc('list_teacher_codes_v2');
+      _ensureSameUser(id, anonymous: false);
+      return (result as List).map((row) =>
+          TeacherCode.fromRow(Map<String, dynamic>.from(row as Map))).toList(growable: false);
+    } on PostgrestException catch (error) {
+      _ensureSameUser(id, anonymous: false);
+      if (error.code == '42501') return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<String?> revealTeacherCode(String codeId) async {
+    final id = _requireAdult();
+    final result = await _ready.rpc('reveal_teacher_code', params: {'p_code_id': codeId});
+    _ensureSameUser(id, anonymous: false);
+    if (result == null) return null;
+    if (result is! String || AccessInput.normalizeCode(result) != result) {
+      throw const FormatException('Invalid revealed code');
+    }
+    return result;
+  }
+
+  @override
+  Future<String> issueTeacherCode(TeacherCodeDraft draft) async {
+    final id = _requireAdult();
+    final result = await _ready.rpc('issue_teacher_code', params: {
+      'p_course_label': draft.course,
+      'p_max_uses': draft.capacity,
+      'p_starts_at': draft.startsAt.toUtc().toIso8601String(),
+      'p_expires_at': draft.expiresAt.toUtc().toIso8601String(),
+    });
+    _ensureSameUser(id, anonymous: false);
+    final rows = result as List;
+    final code = (rows.single as Map)['code'] as String;
+    if (AccessInput.normalizeCode(code) != code) throw const FormatException('Invalid issued code');
+    return code;
+  }
+
+  @override
+  Future<String?> rotateTeacherCode(String codeId) async {
+    final id = _requireAdult();
+    final result = await _ready.rpc('rotate_teacher_code', params: {'p_code_id': codeId});
+    _ensureSameUser(id, anonymous: false);
+    final rows = result as List;
+    if (rows.isEmpty) return null;
+    final row = rows.single as Map;
+    final code = row['code'] as String;
+    if (row['code_id'] != codeId || AccessInput.normalizeCode(code) != code) {
+      throw const FormatException('Invalid rotated code');
+    }
+    return code;
+  }
+
+  @override
+  Future<bool> revokeTeacherCode(String codeId) async {
+    final id = _requireAdult();
+    final result = await _ready.rpc('revoke_teacher_code', params: {'p_code_id': codeId});
+    _ensureSameUser(id, anonymous: false);
+    return result as bool;
+  }
+
 }

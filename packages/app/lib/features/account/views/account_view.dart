@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../data/account_gateway.dart';
+import '../data/teacher_access_gateway.dart';
 
 enum _Mode { login, register, confirm, requestRecovery, recover }
 
@@ -12,7 +13,8 @@ enum _Mode { login, register, confirm, requestRecovery, recover }
 /// never gated by account state. No account button exists in the normal build.
 class AccountView extends StatefulWidget {
   final AccountGateway gateway;
-  const AccountView({super.key, required this.gateway});
+  final TeacherAccessGateway? teacherAccess;
+  const AccountView({super.key, required this.gateway, this.teacherAccess});
 
   @override
   State<AccountView> createState() => _AccountViewState();
@@ -33,6 +35,7 @@ class _AccountViewState extends State<AccountView> {
   bool _busy = true;
   bool _ready = false;
   bool _pendingSync = false;
+  bool _canManageCodes = false;
 
   @override
   void initState() {
@@ -49,7 +52,7 @@ class _AccountViewState extends State<AccountView> {
       _sub ??= widget.gateway.sessionChanges.listen((id) {
         if (!mounted) return;
         if (id != _sessionId) {
-          setState(() { _sessionId = id; _profile = null; _alias.clear(); });
+          setState(() { _sessionId = id; _profile = null; _canManageCodes = false; _alias.clear(); });
           if (_busy) {
             _pendingSync = true;
           } else {
@@ -59,7 +62,7 @@ class _AccountViewState extends State<AccountView> {
       }, onError: (Object error, StackTrace stack) {
         if (!mounted) return;
         setState(() {
-          _profile = null;
+          _profile = null; _canManageCodes = false;
           _alias.clear();
           _notice = 'No se pudo verificar la sesión. Comprueba la conexión.';
           _error = true;
@@ -89,7 +92,7 @@ class _AccountViewState extends State<AccountView> {
     final id = widget.gateway.userId;
     if (!mounted) return;
     _pendingSync = false;
-    setState(() { _sessionId = id; _profile = null; _alias.clear(); });
+    setState(() { _sessionId = id; _profile = null; _canManageCodes = false; _alias.clear(); });
     if (id == null) return;
     final profile = await widget.gateway.loadProfile();
     if (!mounted) return;
@@ -98,6 +101,15 @@ class _AccountViewState extends State<AccountView> {
       return;
     }
     setState(() { _profile = profile; _alias.text = profile.alias ?? ''; });
+    // Check permission with the same server-authorized RPC used by the panel.
+    final access = widget.teacherAccess;
+    if (access != null && !access.isAnonymous) {
+      bool allowed = false;
+      try { allowed = await access.listTeacherCodes() != null; } catch (_) {}
+      if (mounted && _sessionId == id && widget.gateway.userId == id && !access.isAnonymous) {
+        setState(() => _canManageCodes = allowed);
+      }
+    }
   }
 
   Future<void> _reload() async {
@@ -107,7 +119,7 @@ class _AccountViewState extends State<AccountView> {
       await _syncProfile();
     } catch (_) {
       if (mounted) setState(() {
-        _profile = null;
+        _profile = null; _canManageCodes = false;
         _notice = 'No se pudo verificar el perfil. Intenta nuevamente.';
         _error = true;
       });
@@ -176,7 +188,7 @@ class _AccountViewState extends State<AccountView> {
       if (mounted) {
         setState(() {
           _sessionId = widget.gateway.userId;
-          _profile = null;
+          _profile = null; _canManageCodes = false;
           _alias.clear();
         });
       }
@@ -209,7 +221,7 @@ class _AccountViewState extends State<AccountView> {
 
   Future<void> _logout() async {
     if (_busy) return;
-    setState(() { _busy = true; _profile = null; _alias.clear(); });
+    setState(() { _busy = true; _profile = null; _canManageCodes = false; _alias.clear(); });
     try {
       await widget.gateway.signOut();
       if (!mounted) return;
@@ -315,7 +327,16 @@ class _AccountViewState extends State<AccountView> {
     );
   }
 
-  Widget _signedIn() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget _signedIn() {
+    if (widget.teacherAccess?.isAnonymous == true) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Sesión estudiantil', style: Theme.of(context).textTheme.headlineSmall),
+        const Text('Consulta la vigencia, el alias o el cierre de tu sesión desde Acceso estudiante.'),
+        FilledButton(onPressed: _busy ? null : () => context.go(AppRoutes.studentAccess),
+          child: const Text('Acceso estudiante')),
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Text('Mi perfil', style: Theme.of(context).textTheme.headlineSmall),
     const SizedBox(height: 12),
     const Text('Una cuenta no activa por sí sola permisos de Estudiante o Mecenas.'),
@@ -332,8 +353,12 @@ class _AccountViewState extends State<AccountView> {
     ] else
       OutlinedButton(onPressed: _busy ? null : _reload, child: const Text('Comprobar perfil')),
     const SizedBox(height: 12),
+    if (_canManageCodes)
+      FilledButton(onPressed: _busy ? null : () => context.go(AppRoutes.teacherCodes),
+        child: const Text('Administrar códigos docentes')),
     OutlinedButton(onPressed: _busy ? null : _logout, child: const Text('Cerrar sesión')),
   ]);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -369,7 +394,12 @@ class _AccountViewState extends State<AccountView> {
                   if (!_ready)
                     TextButton(onPressed: _busy ? null : _initialize, child: const Text('Comprobar conexión'))
                   else if (_sessionId != null) _signedIn()
-                  else _authForm(),
+                  else ...[
+                    _authForm(),
+                    if (widget.teacherAccess != null)
+                      OutlinedButton(onPressed: _busy ? null : () => context.go(AppRoutes.studentAccess),
+                        child: const Text('Acceso estudiante')),
+                  ],
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: () => context.go(AppRoutes.catalog),

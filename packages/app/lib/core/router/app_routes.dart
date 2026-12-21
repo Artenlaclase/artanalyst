@@ -7,6 +7,8 @@ class AppRoutes {
   static const portraits = '/autorretratos';
   static const licenses = '/semaforo-legal';
   static const account = '/cuenta';
+  static const studentAccess = '/acceso-estudiante';
+  static const teacherCodes = '/codigos-docentes';
 
   static String artwork(Artwork artwork) => artworkReference(artwork.effectiveSlug);
 
