@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/backend/backend_config.dart';
 import 'teacher_access_gateway.dart';
 import 'patron_gateway.dart';
+import 'access_resolver.dart';
 
 class AccountProfile {
   final String id;
@@ -43,7 +44,7 @@ class AccountInput {
 
 /// Initialize the official Flutter SDK only for the enabled local environment.
 /// Supabase owns session persistence and refresh. No local token copies.
-class SupabaseAccountGateway implements AccountGateway, TeacherAccessGateway, PatronGateway {
+class SupabaseAccountGateway implements AccountGateway, TeacherAccessGateway, PatronGateway, AccessReadGateway {
   final BackendConfig config;
   SupabaseAccountGateway(this.config);
 
@@ -352,6 +353,23 @@ class SupabaseAccountGateway implements AccountGateway, TeacherAccessGateway, Pa
       throw const FormatException('Patron audience unavailable');
     }
     return PatronAudience.account;
+  }
+
+  /// Query Auth for the current adult identity rather than trusting
+  /// editable metadata or merely the presence of a cached session.
+  @override
+  Future<bool> readConfirmedAdultEmail() async {
+    final id = _requireAdult();
+    final response = await _ready.auth.getUser();
+    _ensureSameUser(id, anonymous: false);
+    final user = response.user;
+    if (user == null || user.id != id || user.isAnonymous) {
+      throw StateError('Account identity unavailable');
+    }
+    final email = user.email;
+    final confirmed = user.emailConfirmedAt;
+    return email != null && email.trim().isNotEmpty &&
+        confirmed != null && confirmed.trim().isNotEmpty;
   }
 
   @override
