@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'core/backend/backend_config.dart';
 import 'features/account/data/account_gateway.dart';
 import 'core/backend/backend_diagnostics.dart';
-import 'core/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:art_analyst_app/core/theme/app_theme.dart';
 import 'package:art_analyst_app/core/router/app_router.dart';
@@ -32,12 +31,14 @@ class ArtAnalystApp extends StatelessWidget {
 
   final BackendConfig backendConfig;
   final AccountGateway? accountGateway;
+  final bool showDiagnostics;
 
   const ArtAnalystApp({
     super.key,
     required this.repository,
     this.backendConfig = const BackendConfig.disabled(),
     this.accountGateway,
+    this.showDiagnostics = const bool.fromEnvironment('ANALIZA_DIAGNOSTICS'),
   });
 
   @override
@@ -53,17 +54,18 @@ class ArtAnalystApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp.router(
-        title: 'Artanalist: Herramienta de Análisis de Obras',
+        title: 'ANALIZA Arte en la Clase',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.system,
         routerConfig: router,
-        builder: (context, child) => BackendDiagnostics(
-          config: backendConfig,
-          onOpenAccount: accountGateway == null ? null : () => router.go(AppRoutes.account),
-          child: child ?? const SizedBox.shrink(),
-        ),
+        // The public layout contains no development status strip.
+        builder: (context, child) {
+          final content = child ?? const SizedBox.shrink();
+          if (!showDiagnostics) return content;
+          return BackendDiagnostics(config: backendConfig, child: content);
+        },
       ),
     );
   }

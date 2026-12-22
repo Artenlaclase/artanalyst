@@ -1,3 +1,4 @@
+import 'package:art_analyst_app/features/account/views/patron_session_boundary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -68,6 +69,7 @@ class AnalysisView extends StatelessWidget {
               return const SizedBox.shrink();
             },
           ),
+          const PatronHeaderAction(),
         ],
       ),
       body: BlocBuilder<AnalysisCubit, AnalysisState>(

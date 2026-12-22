@@ -1,3 +1,5 @@
+import 'package:go_router/go_router.dart';
+import 'package:art_analyst_app/core/router/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:art_analyst_shared/shared.dart';
@@ -10,6 +12,7 @@ class LicenseEducationalDialog extends StatelessWidget {
   final String? attributionText;
   final String? officialSourceUrl;
   final String? institutionName;
+  final VoidCallback? onOpenGuide;
 
   const LicenseEducationalDialog({
     super.key,
@@ -18,6 +21,7 @@ class LicenseEducationalDialog extends StatelessWidget {
     this.attributionText,
     this.officialSourceUrl,
     this.institutionName,
+    this.onOpenGuide,
   });
 
   Color _getColor() {
@@ -33,6 +37,13 @@ class LicenseEducationalDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The dialog can open the guide directly without editing LicenseBadge.
+    // When rendered outside GoRouter (e.g. isolated widgets), omit this action.
+    final router = GoRouter.maybeOf(context);
+    final openGuide = onOpenGuide ?? (router == null ? null : () {
+      Navigator.of(context).pop();
+      router.go(AppRoutes.licenses);
+    });
     final guide = AttributionFormatter.generateEducationalGuide(licenseType, semaphore);
     final color = _getColor();
     final allowed = (guide['allowed'] as List<dynamic>?) ?? [];
@@ -181,6 +192,12 @@ class LicenseEducationalDialog extends StatelessWidget {
         ),
       ),
       actions: [
+        if (openGuide != null)
+          TextButton.icon(
+            icon: const Icon(Icons.policy_outlined, size: 16),
+            label: const Text('Semáforo Legal'),
+            onPressed: openGuide,
+          ),
         if (officialSourceUrl != null && officialSourceUrl!.isNotEmpty)
           TextButton.icon(
             icon: const Icon(Icons.open_in_new_rounded, size: 16),

@@ -1,3 +1,4 @@
+import 'package:art_analyst_app/features/account/views/patron_session_boundary.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -256,14 +257,31 @@ class _AccountViewState extends State<AccountView> {
     child: Text(label, textAlign: TextAlign.center),
   );
 
+  InputDecoration _fieldDecoration(String label, IconData icon, {String? helper}) =>
+      InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, size: 20),
+        helperText: helper,
+        helperMaxLines: 3,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      );
+
   Widget _authForm() {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final needsPassword = _mode == _Mode.login || _mode == _Mode.register || _mode == _Mode.recover;
     final needsCode = _mode == _Mode.confirm || _mode == _Mode.recover;
     return Form(
       key: _formKey,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(_heading, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
+        Text(_heading, style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: colors.onSurface,
+        )),
+        const SizedBox(height: 8),
+        if (_mode == _Mode.login)
+          Text('Solicitamos tu correo para proteger el acceso y prevenir usos indebidos.',
+            style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
         if (_mode == _Mode.register)
           const Text('Cuenta de prueba local para personas adultas. No introduzcas datos reales de estudiantes. El catálogo sigue abierto sin cuenta.'),
         if (needsCode)
@@ -274,7 +292,7 @@ class _AccountViewState extends State<AccountView> {
           controller: _email, enabled: !_busy,
           keyboardType: TextInputType.emailAddress,
           autocorrect: false, enableSuggestions: false,
-          decoration: const InputDecoration(labelText: 'Correo electrónico', border: OutlineInputBorder()),
+          decoration: _fieldDecoration('Correo electrónico', Icons.mail_outline),
           validator: (v) => AccountInput.email(v ?? '') ? null : 'Introduce un correo válido.',
         ),
         if (needsCode) ...[
@@ -283,7 +301,7 @@ class _AccountViewState extends State<AccountView> {
             key: const ValueKey('account-code'),
             controller: _code, enabled: !_busy,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Código de verificación', border: OutlineInputBorder()),
+            decoration: _fieldDecoration('Código de verificación', Icons.dialpad),
             validator: (v) => AccountInput.code(v ?? '') ? null : 'Introduce seis dígitos.',
           ),
         ],
@@ -293,10 +311,10 @@ class _AccountViewState extends State<AccountView> {
             key: const ValueKey('account-password'),
             controller: _password, enabled: !_busy, obscureText: true,
             autocorrect: false, enableSuggestions: false,
-            decoration: InputDecoration(
-              labelText: _mode == _Mode.recover ? 'Nueva contraseña' : 'Contraseña',
-              border: const OutlineInputBorder(),
-              helperText: _mode == _Mode.login ? null : 'Mínimo 10 caracteres; máximo 72 bytes.',
+            decoration: _fieldDecoration(
+              _mode == _Mode.recover ? 'Nueva contraseña' : 'Contraseña',
+              Icons.lock_outline,
+              helper: _mode == _Mode.login ? null : 'Mínimo 10 caracteres; máximo 72 bytes.',
             ),
             validator: (v) {
               final p = v ?? '';
@@ -309,6 +327,12 @@ class _AccountViewState extends State<AccountView> {
         FilledButton(
           key: const ValueKey('account-submit'),
           onPressed: _busy ? null : _submit,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 52),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            textStyle: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
           child: Text(switch (_mode) {
             _Mode.login => 'Entrar',
             _Mode.register => 'Registrarme',
@@ -319,9 +343,28 @@ class _AccountViewState extends State<AccountView> {
         ),
         const SizedBox(height: 8),
         if (_mode == _Mode.login) ...[
-          _link('Crear una cuenta', _Mode.register),
-          _link('Verificar mi correo', _Mode.confirm),
-          _link('Olvidé mi contraseña', _Mode.requestRecovery),
+          OutlinedButton.icon(
+            key: const ValueKey('account-register'),
+            onPressed: _busy ? null : () => _switch(_Mode.register),
+            icon: const Icon(Icons.person_add_outlined, size: 20),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              side: BorderSide(color: colors.primary, width: 1.4),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            label: const Text('Crear una cuenta', textAlign: TextAlign.center),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4,
+            children: [
+              _link('Olvidé mi contraseña', _Mode.requestRecovery),
+              _link('Verificar mi correo', _Mode.confirm),
+            ],
+          ),
         ] else _link('Volver al inicio de sesión', _Mode.login),
       ]),
     );
@@ -360,10 +403,94 @@ class _AccountViewState extends State<AccountView> {
   ]);
   }
 
+  Widget _studentCard() {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: colors.secondaryContainer,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Icon(Icons.school_outlined, size: 30, color: colors.onSecondaryContainer),
+            ),
+            const SizedBox(height: 8),
+            Text('¿Tienes un código docente?', style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700, color: colors.onSecondaryContainer,
+            )),
+            const SizedBox(height: 8),
+            Text('Ingresa con el código de tu curso. No necesitas correo.',
+              style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSecondaryContainer)),
+            const SizedBox(height: 16),
+            FilledButton.tonalIcon(
+              key: const ValueKey('account-student'),
+              onPressed: _busy ? null : () => context.go(AppRoutes.studentAccess),
+              icon: const Icon(Icons.school_outlined, size: 20),
+              label: const Text('Acceso estudiante', textAlign: TextAlign.center),
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.surface,
+                foregroundColor: colors.onSurface,
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _accountCard() {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_busy) const LinearProgressIndicator(),
+          if (_notice != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14, top: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(_notice!, style: TextStyle(color: _error ? colors.error : null)),
+              ),
+            ),
+          if (!_ready)
+            TextButton(onPressed: _busy ? null : _initialize, child: const Text('Comprobar conexión'))
+          else if (_sessionId != null)
+            _signedIn()
+          else
+            _authForm(),
+          const Divider(height: 16),
+          TextButton(
+            onPressed: () => context.go(AppRoutes.catalog),
+            child: const Text('Continuar al catálogo'),
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Cuenta · entorno local'),
+      title: const Text('Cuenta'),
+      actions: const [PatronHeaderAction(), SizedBox(width: 8)],
       leading: IconButton(
         icon: const Icon(Icons.arrow_back),
         tooltip: 'Volver al catálogo',
@@ -373,42 +500,30 @@ class _AccountViewState extends State<AccountView> {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 540),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (_busy) const LinearProgressIndicator(),
-                  if (_notice != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14, top: 8),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(_notice!, style: TextStyle(
-                          color: _error ? Theme.of(context).colorScheme.error : null,
-                        )),
-                      ),
-                    ),
-                  if (!_ready)
-                    TextButton(onPressed: _busy ? null : _initialize, child: const Text('Comprobar conexión'))
-                  else if (_sessionId != null) _signedIn()
-                  else ...[
-                    _authForm(),
-                    if (widget.teacherAccess != null)
-                      OutlinedButton(onPressed: _busy ? null : () => context.go(AppRoutes.studentAccess),
-                        child: const Text('Acceso estudiante')),
-                  ],
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => context.go(AppRoutes.catalog),
-                    child: const Text('Continuar al catálogo'),
-                  ),
-                ]),
-              ),
-            ),
-          ),
+          key: const ValueKey('account-scroll'),
+          padding: const EdgeInsets.all(16),
+          child: LayoutBuilder(builder: (context, constraints) {
+            final showStudent = _ready && _sessionId == null && widget.teacherAccess != null;
+            final wide = showStudent && constraints.maxWidth >= 760 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 20;
+            return ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 860 : 510),
+              child: wide
+                  ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(flex: 3, child: _accountCard()),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 2, child: _studentCard()),
+                    ])
+                  : Column(mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      _accountCard(),
+                      if (showStudent) ...[
+                        const SizedBox(height: 14),
+                        _studentCard(),
+                      ],
+                    ]),
+            );
+          }),
         ),
       ),
     ),

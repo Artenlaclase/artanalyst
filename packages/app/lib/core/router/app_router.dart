@@ -12,6 +12,9 @@ import '../../features/account/data/account_gateway.dart';
 import '../../features/account/views/account_view.dart';
 import '../../features/account/data/teacher_access_gateway.dart';
 import '../../features/account/views/teacher_access_view.dart';
+import '../../features/account/data/patron_gateway.dart';
+import '../../features/account/views/patron_view.dart';
+import '../../features/account/views/patron_session_boundary.dart';
 import 'app_routes.dart';
 import 'artwork_route_view.dart';
 
@@ -19,6 +22,8 @@ class AppRouter {
   static GoRouter createRouter({String? initialLocation, AccountGateway? accountGateway}) {
     final teacherAccess = accountGateway is TeacherAccessGateway
         ? accountGateway as TeacherAccessGateway : null;
+    final patronAccess = accountGateway is PatronGateway
+        ? accountGateway as PatronGateway : null;
     final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
     final shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
     return GoRouter(
@@ -40,18 +45,9 @@ class AppRouter {
         )),
       ),
       routes: [
-        GoRoute(path: '/', builder: (context, state) => const WelcomeView()),
-        if (accountGateway != null)
-          GoRoute(
-            path: AppRoutes.account,
-            builder: (context, state) => AccountView(gateway: accountGateway, teacherAccess: teacherAccess),
-          ),
-        if (teacherAccess != null) ...[
-          GoRoute(path: AppRoutes.studentAccess,
-            builder: (context, state) => TeacherAccessView(gateway: teacherAccess)),
-          GoRoute(path: AppRoutes.teacherCodes,
-            builder: (context, state) => TeacherAccessView(gateway: teacherAccess, ownerMode: true)),
-        ],
+        GoRoute(path: '/', builder: (context, state) => PatronHeaderScope(
+          gateway: patronAccess, child: const WelcomeView(),
+        )),
         // Explicit aliases ensure that existing internal links and bookmarks
         // still participate in GoRouter's normal redirect processing.
         for (final legacy in [
@@ -61,8 +57,25 @@ class AppRouter {
           GoRoute(path: legacy, redirect: (context, state) => AppRoutes.redirect(state.uri)),
         ShellRoute(
           navigatorKey: shellNavigatorKey,
-          builder: (context, state, child) => ScaffoldWithNavigation(child: child),
+          builder: (context, state, child) => PatronHeaderScope(
+            gateway: patronAccess,
+            child: ScaffoldWithNavigation(hasAccount: accountGateway != null, child: child),
+          ),
           routes: [
+            if (accountGateway != null)
+              GoRoute(
+                path: AppRoutes.account,
+                builder: (context, state) => AccountView(gateway: accountGateway, teacherAccess: teacherAccess),
+              ),
+            if (patronAccess != null)
+              GoRoute(path: AppRoutes.patrons,
+                builder: (context, state) => PatronView(gateway: patronAccess)),
+            if (teacherAccess != null) ...[
+              GoRoute(path: AppRoutes.studentAccess,
+                builder: (context, state) => TeacherAccessView(gateway: teacherAccess)),
+              GoRoute(path: AppRoutes.teacherCodes,
+                builder: (context, state) => TeacherAccessView(gateway: teacherAccess, ownerMode: true)),
+            ],
             GoRoute(
               path: AppRoutes.catalog,
               builder: (context, state) => const CatalogView(),
@@ -103,13 +116,19 @@ class AppRouter {
 class ScaffoldWithNavigation extends StatelessWidget {
   final Widget child;
 
-  const ScaffoldWithNavigation({super.key, required this.child});
+  final bool hasAccount;
+
+  const ScaffoldWithNavigation({super.key, required this.child, this.hasAccount = false});
 
   int _calculateSelectedIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
     if (location.startsWith(AppRoutes.portraits)) return 1;
     if (location.startsWith(AppRoutes.study)) return 2;
-    if (location.startsWith(AppRoutes.licenses)) return 3;
+    if (location.startsWith(AppRoutes.licenses)) return 2;
+    if (hasAccount && const [
+      AppRoutes.account, AppRoutes.patrons,
+      AppRoutes.studentAccess, AppRoutes.teacherCodes,
+    ].contains(location)) return 3;
     if (location.startsWith(AppRoutes.catalog) || location.startsWith('/obra/')) return 0;
     return 0;
   }
@@ -128,7 +147,7 @@ class ScaffoldWithNavigation extends StatelessWidget {
         context.go(AppRoutes.study);
         break;
       case 3:
-        context.go(AppRoutes.licenses);
+        if (hasAccount) context.go(AppRoutes.account);
         break;
     }
   }
@@ -171,27 +190,28 @@ class ScaffoldWithNavigation extends StatelessWidget {
                       ),
                     ),
                   ),
-                  destinations: const [
-                    NavigationRailDestination(
+                  destinations: [
+                    const NavigationRailDestination(
                       icon: Icon(Icons.grid_view_rounded),
                       selectedIcon: Icon(Icons.grid_view_sharp),
                       label: Text('Catálogo'),
                     ),
-                    NavigationRailDestination(
+                    const NavigationRailDestination(
                       icon: Icon(Icons.face_retouching_natural_rounded),
                       selectedIcon: Icon(Icons.portrait_rounded),
                       label: Text('Autorretratos'),
                     ),
-                    NavigationRailDestination(
+                    const NavigationRailDestination(
                       icon: Icon(Icons.auto_stories_outlined),
                       selectedIcon: Icon(Icons.auto_stories_rounded),
                       label: Text('Estudio'),
                     ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.policy_outlined),
-                      selectedIcon: Icon(Icons.policy),
-                      label: Text('Semáforo Legal'),
-                    ),
+                    if (hasAccount)
+                      const NavigationRailDestination(
+                        icon: Icon(Icons.person_outline),
+                        selectedIcon: Icon(Icons.person),
+                        label: Text('Cuenta'),
+                      ),
                   ],
                 ),
                 const VerticalDivider(thickness: 1, width: 1),
@@ -206,24 +226,29 @@ class ScaffoldWithNavigation extends StatelessWidget {
           bottomNavigationBar: NavigationBar(
             selectedIndex: selectedIndex,
             onDestinationSelected: (index) => _onItemTapped(index, context),
-            destinations: const [
-              NavigationDestination(
+            labelBehavior: MediaQuery.textScalerOf(context).scale(14) > 19
+                ? NavigationDestinationLabelBehavior.onlyShowSelected
+                : NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: [
+              const NavigationDestination(
                 icon: Icon(Icons.grid_view_rounded),
                 label: 'Catálogo',
               ),
-              NavigationDestination(
+              const NavigationDestination(
                 icon: Icon(Icons.face_retouching_natural_rounded),
                 label: 'Autorretratos',
               ),
-              NavigationDestination(
+              const NavigationDestination(
                 icon: Icon(Icons.auto_stories_outlined),
                 selectedIcon: Icon(Icons.auto_stories_rounded),
                 label: 'Estudio',
               ),
-              NavigationDestination(
-                icon: Icon(Icons.policy_outlined),
-                label: 'Semáforo',
-              ),
+              if (hasAccount)
+                const NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: 'Cuenta',
+                ),
             ],
           ),
         );

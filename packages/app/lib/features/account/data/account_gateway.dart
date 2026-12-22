@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/backend/backend_config.dart';
 import 'teacher_access_gateway.dart';
+import 'patron_gateway.dart';
 
 class AccountProfile {
   final String id;
@@ -40,9 +41,9 @@ class AccountInput {
   static bool alias(String value) => value.trim().runes.length <= 40;
 }
 
-/// Lazily initialize the official Flutter SDK only when opening /cuenta.
+/// Initialize the official Flutter SDK only for the enabled local environment.
 /// Supabase owns session persistence and refresh. No local token copies.
-class SupabaseAccountGateway implements AccountGateway, TeacherAccessGateway {
+class SupabaseAccountGateway implements AccountGateway, TeacherAccessGateway, PatronGateway {
   final BackendConfig config;
   SupabaseAccountGateway(this.config);
 
@@ -328,6 +329,51 @@ class SupabaseAccountGateway implements AccountGateway, TeacherAccessGateway {
     final result = await _ready.rpc('revoke_teacher_code', params: {'p_code_id': codeId});
     _ensureSameUser(id, anonymous: false);
     return result as bool;
+  }
+
+  @override
+  Future<PatronAudience> readPatronAudience() async {
+    final id = userId;
+    if (id == null) return PatronAudience.guest;
+    if (isAnonymous) return PatronAudience.student;
+    // Profiles are protected by RLS. Never trust user-editable auth metadata;
+    // the read is for presentation only and does not authorize any write.
+    final row = await _ready.from('profiles')
+        .select('id,role,is_anonymous_student').eq('id', id).maybeSingle();
+    _ensureSameUser(id, anonymous: false);
+    if (row == null || row['id'] != id || row['role'] is! String ||
+        row['is_anonymous_student'] is! bool) {
+      throw const FormatException('Patron audience unavailable');
+    }
+    if (row['role'] == 'student' || row['is_anonymous_student'] == true) {
+      return PatronAudience.student;
+    }
+    if (!const {'visitor', 'patron', 'teacher', 'admin'}.contains(row['role'])) {
+      throw const FormatException('Patron audience unavailable');
+    }
+    return PatronAudience.account;
+  }
+
+  @override
+  Future<PatronStatus> loadPatronStatus() async {
+    final id = _requireAdult();
+    if (await readPatronAudience() != PatronAudience.account) {
+      throw StateError('Patron account required');
+    }
+    _ensureSameUser(id, anonymous: false);
+    final untilValue = await _ready.rpc('patron_access_until');
+    _ensureSameUser(id, anonymous: false);
+    final quotaValue = await _ready.rpc('patron_analysis_quota');
+    _ensureSameUser(id, anonymous: false);
+    final savedValue = await _ready.rpc('saved_analysis_count');
+    _ensureSameUser(id, anonymous: false);
+    if (await readPatronAudience() != PatronAudience.account) {
+      throw StateError('Patron account required');
+    }
+    _ensureSameUser(id, anonymous: false);
+    final until = untilValue == null ? null : DateTime.parse(untilValue as String);
+    return PatronStatus(id, until,
+        PatronStatus.parseCount(quotaValue), PatronStatus.parseCount(savedValue));
   }
 
 }

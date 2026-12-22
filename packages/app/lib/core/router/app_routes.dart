@@ -9,6 +9,7 @@ class AppRoutes {
   static const account = '/cuenta';
   static const studentAccess = '/acceso-estudiante';
   static const teacherCodes = '/codigos-docentes';
+  static const patrons = '/mecenas';
 
   static String artwork(Artwork artwork) => artworkReference(artwork.effectiveSlug);
 

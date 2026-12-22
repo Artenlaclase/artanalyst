@@ -1,5 +1,7 @@
+import 'package:art_analyst_app/features/account/views/patron_session_boundary.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:art_analyst_app/core/router/app_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_cubit.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
@@ -84,14 +86,10 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-        actions: isMobile
-            ? const [
-                Padding(
-                  padding: EdgeInsets.only(right: 8),
-                  child: Center(child: ArtenlaclaseLinkButton(width: 72)),
-                ),
-              ]
-            : null,
+        actions: const [
+          PatronHeaderAction(),
+          SizedBox(width: 8),
+        ],
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
@@ -105,13 +103,36 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          _buildMethodologyTab(context, isDark),
-          _buildMovementsTab(context, isDark),
-          _buildHowAppWorksTab(context, isDark),
-          _buildQuizTab(context, isDark),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              children: [
+                TextButton.icon(
+                  key: const ValueKey('study-license-guide'),
+                  onPressed: () => context.go(AppRoutes.licenses),
+                  icon: const Icon(Icons.policy_outlined),
+                  label: const Text('Semáforo Legal'),
+                ),
+                if (isMobile) const ArtenlaclaseLinkButton(width: 72),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildMethodologyTab(context, isDark),
+                _buildMovementsTab(context, isDark),
+                _buildHowAppWorksTab(context, isDark),
+                _buildQuizTab(context, isDark),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -952,7 +973,7 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Guía de Uso de Artanalist: Herramienta de Análisis de Obras',
+                          'Guía de Uso de ANALIZA Arte en la Clase',
                           style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -960,7 +981,7 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
                   ),
                   SizedBox(height: 10),
                   Text(
-                    'Artanalist: Herramienta de Análisis de Obras combina herramientas de análisis visual formal, aprendizaje metodológico guiado '
+                    'ANALIZA Arte en la Clase combina herramientas de análisis visual formal, aprendizaje metodológico guiado '
                     'y un motor estricto de respeto por los derechos de autor (Semáforo Legal). Descubre cómo aprovechar todas sus capacidades.',
                     style: TextStyle(color: Color(0xFFE8F5E9), fontSize: 15, height: 1.5),
                   ),
@@ -1173,7 +1194,7 @@ class _StudyViewState extends State<StudyView> with SingleTickerProviderStateMix
             _buildQuizQuestion(
               isDark: isDark,
               questionNumber: 3,
-              question: '¿Por qué Artanalist: Herramienta de Análisis de Obras bloquea la descarga o muestra un semáforo rojo para ciertas reproducciones de cuadros de 500 años de antigüedad?',
+              question: '¿Por qué ANALIZA Arte en la Clase bloquea la descarga o muestra un semáforo rojo para ciertas reproducciones de cuadros de 500 años de antigüedad?',
               options: [
                 'Porque el artista original aún posee derechos de autor patrimoniales.',
                 'Porque la fotografía digital de alta resolución puede estar sujeta a derechos de autor del museo o fotógrafo.',

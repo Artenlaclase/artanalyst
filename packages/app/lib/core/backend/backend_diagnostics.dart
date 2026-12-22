@@ -9,6 +9,7 @@ class BackendDiagnostics extends StatefulWidget {
   final Widget child;
   final IdentityReader reader;
   final VoidCallback? onOpenAccount;
+  final Widget? patronAction;
 
   const BackendDiagnostics({
     super.key,
@@ -16,6 +17,7 @@ class BackendDiagnostics extends StatefulWidget {
     required this.child,
     this.reader = readSupabaseIdentities,
     this.onOpenAccount,
+    this.patronAction,
   });
 
   @override
@@ -80,7 +82,8 @@ class _BackendDiagnosticsState extends State<BackendDiagnostics> {
         // Measure the actual available width, not the platform screen size.
         // Enlarged text needs a wider breakpoint as well.
         final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-        final compact = constraints.maxWidth < 560 * textScale;
+        final compact = constraints.maxWidth <
+            (widget.patronAction == null ? 560 : 820) * textScale;
         final status = Row(
           children: [
             Icon(
@@ -103,6 +106,7 @@ class _BackendDiagnosticsState extends State<BackendDiagnostics> {
           ],
         );
         final actions = <Widget>[
+          if (widget.patronAction != null) widget.patronAction!,
           if (widget.onOpenAccount != null)
             TextButton(
               key: const ValueKey('backend-account'),

@@ -1,3 +1,4 @@
+import 'package:art_analyst_app/features/account/views/patron_session_boundary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -41,7 +42,7 @@ class CatalogView extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Text(
-                          'Artanalist:',
+                          'ANALIZA',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15.5,
@@ -51,7 +52,7 @@ class CatalogView extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          'Herramienta de Análisis de Obras',
+                          'Arte en la Clase',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w500,
@@ -64,7 +65,7 @@ class CatalogView extends StatelessWidget {
                       ],
                     )
                   : const Text(
-                      'Artanalist: Herramienta de Análisis de Obras',
+                      'ANALIZA Arte en la Clase',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 19,
@@ -75,31 +76,10 @@ class CatalogView extends StatelessWidget {
             ),
           ],
         ),
-        actions: isMobile
-            ? const [
-                Padding(
-                  padding: EdgeInsets.only(right: 8),
-                  child: Center(child: ArtenlaclaseLinkButton(width: 70)),
-                ),
-              ]
-            : [
-                IconButton(
-                  tooltip: 'Sesión: 20 Autorretratos en Dominio Público',
-                  icon: const Icon(Icons.face_retouching_natural_rounded),
-                  onPressed: () => context.go(AppRoutes.portraits),
-                ),
-                IconButton(
-                  tooltip: 'Guía Metodológica y Estudio de Arte',
-                  icon: const Icon(Icons.auto_stories_rounded),
-                  onPressed: () => context.go(AppRoutes.study),
-                ),
-                IconButton(
-                  tooltip: 'Guía de Licencias y Derechos',
-                  icon: const Icon(Icons.help_outline_rounded),
-                  onPressed: () => context.go(AppRoutes.licenses),
-                ),
-                const SizedBox(width: 8),
-              ],
+        actions: [
+          const PatronHeaderAction(),
+          const SizedBox(width: 8),
+        ],
       ),
       body: BlocBuilder<CatalogCubit, CatalogState>(
         builder: (context, state) {

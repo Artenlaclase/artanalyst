@@ -1,15 +1,16 @@
--- F2.4-A: pruebas sinteticas en transaccion reversible.
+-- F2.4-A actualizada por F2.4-B.3: regresion completa y vigencia mensual.
+-- Las fechas se ajustan solo en fixtures para RPC basadas en now() dentro de una transaccion de prueba.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(153);
+select plan(198);
 
 insert into auth.users (id, raw_user_meta_data, is_anonymous, email_confirmed_at, email)
 select ('24a00000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,
   '{"role":"admin"}'::jsonb, i in (3,10),
   case when i not in (3,4,10) then now() else null end,
   case when i not in (3,10) then 'analiza-f24a-test-'||i||'@example.test' else null end
-from generate_series(1,12) i;
+from generate_series(1,16) i;
 update public.profiles set role='student', is_anonymous_student=true where id='24a00000-0000-0000-0000-000000000003';
 update public.profiles set role='student' where id='24a00000-0000-0000-0000-000000000008';
 update public.profiles set is_anonymous_student=true where id='24a00000-0000-0000-0000-000000000009';
@@ -83,8 +84,8 @@ select throws_ok($q$select analiza_private.register_confirmed_patron_contributio
 select is((select count(*) from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000001'), 0::bigint, 'Rechazos no registran eventos');
 select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000001', '24a00000-0000-0000-0000-000000000001', 3000) is not null, 'Aporte minimo emite permiso');
 select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000001'), 30, 'Un cafe otorga 30 dias');
-select is((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), now(), 'Primer aporte inicia ahora');
-select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), ((now() at time zone 'America/Santiago') + interval '30 days') at time zone 'America/Santiago', 'Primer aporte vence a 30 dias calendario');
+select is((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), (select recorded_at from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000001'), 'Primer aporte inicia al registrar');
+select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), analiza_private.patron_calendar_end((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'),30), 'Primer aporte vence a 30 dias calendario');
 select is((select status from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), 'active'::text, 'Permiso activo');
 select is((select user_id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), '24a00000-0000-0000-0000-000000000001'::uuid, 'Permiso pertenece a aportante');
 select is(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000001', '24a00000-0000-0000-0000-000000000001', 3000), (select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), 'Repeticion devuelve el mismo permiso');
@@ -92,33 +93,60 @@ select is((select count(*) from analiza_private.patron_contributions where user_
 select is((select count(*) from public.access_entitlements where user_id='24a00000-0000-0000-0000-000000000001'), 1::bigint, 'Reintento no duplica permiso');
 select throws_ok($q$select analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000001', '24a00000-0000-0000-0000-000000000001', 3001)$q$, '22023', null, 'Evento repetido con monto diferente rechazado');
 select throws_ok($q$select analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000001', '24a00000-0000-0000-0000-000000000002', 3000)$q$, '22023', null, 'Evento repetido con cuenta diferente rechazado');
-select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000002', '24a00000-0000-0000-0000-000000000001', 4500) is not null, 'Aporte personalizado se acumula');
-select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000002'), 45, '4500 otorga 45 dias');
-select is((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000002'), (select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), 'Segundo empieza al vencer primero');
-select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000002'), (((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001') at time zone 'America/Santiago') + interval '45 days') at time zone 'America/Santiago', 'Acumulado de 75 dias calendario');
-select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000003', '24a00000-0000-0000-0000-000000000001', 6000) is not null, 'Dos cafes se acumulan');
-select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000003'), 60, '6000 otorga 60 dias');
-select is((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000003'), (select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000002'), 'Tercero empieza al vencer segundo');
-select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000004', '24a00000-0000-0000-0000-000000000001', 3099) is not null, '3099 aceptado');
-select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000004'), 30, '3099 redondea hacia abajo');
-select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000005', '24a00000-0000-0000-0000-000000000001', 3100) is not null, '3100 aceptado');
-select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000005'), 31, '3100 otorga 31 dias');
-select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000005'), (((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000004') at time zone 'America/Santiago') + interval '31 days') at time zone 'America/Santiago', 'Ultimo tramo completa 196 dias acumulados');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000002', '24a00000-0000-0000-0000-000000000001', 4500) is null, 'Aporte adicional 4500 no emite permiso');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000002'), 'voluntary'::text, 'Aporte 4500 se registra voluntario');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000002'), 0, 'Aporte 4500 no concede dias');
+select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000002'), 0::bigint, 'Aporte 4500 no concede cupos');
+select ok((select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000002') is null, 'Aporte 4500 no crea entitlement');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000003', '24a00000-0000-0000-0000-000000000001', 6000) is null, 'Aporte adicional 6000 no emite permiso');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000003'), 'voluntary'::text, 'Aporte 6000 se registra voluntario');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000003'), 0, 'Aporte 6000 no concede dias');
+select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000003'), 0::bigint, 'Aporte 6000 no concede cupos');
+select ok((select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000003') is null, 'Aporte 6000 no crea entitlement');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000004', '24a00000-0000-0000-0000-000000000001', 3099) is null, 'Aporte adicional 3099 no emite permiso');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000004'), 'voluntary'::text, 'Aporte 3099 se registra voluntario');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000004'), 0, 'Aporte 3099 no concede dias');
+select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000004'), 0::bigint, 'Aporte 3099 no concede cupos');
+select ok((select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000004') is null, 'Aporte 3099 no crea entitlement');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000005', '24a00000-0000-0000-0000-000000000001', 3100) is null, 'Aporte adicional 3100 no emite permiso');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000005'), 'voluntary'::text, 'Aporte 3100 se registra voluntario');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000005'), 0, 'Aporte 3100 no concede dias');
+select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000005'), 0::bigint, 'Aporte 3100 no concede cupos');
+select ok((select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000005') is null, 'Aporte 3100 no crea entitlement');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000001'), 'activation'::text, 'Primer aporte clasificado activacion');
 select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000001'), 10::bigint, 'Un cafe registra cuota proporcional');
 select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), 10::bigint, 'Un cafe permiso contiene cuota');
-select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000002'), 15::bigint, 'Aporte personalizado 4500 registra cuota proporcional');
-select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000002'), 15::bigint, 'Aporte personalizado 4500 permiso contiene cuota');
-select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000003'), 20::bigint, 'Dos cafes registra cuota proporcional');
-select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000003'), 20::bigint, 'Dos cafes permiso contiene cuota');
-select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000004'), 10::bigint, 'Aporte 3099 registra cuota proporcional');
-select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000004'), 10::bigint, 'Aporte 3099 permiso contiene cuota');
-select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000005'), 10::bigint, 'Aporte 3100 registra cuota proporcional');
-select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000005'), 10::bigint, 'Aporte 3100 permiso contiene cuota');
+select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), analiza_private.patron_calendar_end((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'),30), 'Voluntarios no cambian fecha original');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000002', '24a00000-0000-0000-0000-000000000001', 4500) is null, 'Repetir voluntario no agrega permiso');
+select throws_ok($q$select analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000002', '24a00000-0000-0000-0000-000000000001', 4501)$q$, '22023', null, 'Repetir voluntario con importe distinto rechazado');
+select throws_ok($q$select analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000002', '24a00000-0000-0000-0000-000000000002', 4500)$q$, '22023', null, 'Repetir voluntario con otra cuenta rechazado');
+select is((select count(*) from analiza_private.patron_contributions where user_id='24a00000-0000-0000-0000-000000000001'),5::bigint,'Cinco eventos incluidos voluntarios');
+select is((select count(*) from public.access_entitlements where user_id='24a00000-0000-0000-0000-000000000001' and modality='patron_coffee'),1::bigint,'Solo un permiso de activacion');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000101', '24a00000-0000-0000-0000-000000000013', 4500) is not null, 'Primera activacion 4500');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000101'), 'activation'::text, 'Monto 4500 activa');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000101'), 30, 'Monto 4500 solo concede 30 dias');
+select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000101'), 15::bigint, 'Monto 4500 concede cupos proporcionales');
+select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000101'), analiza_private.patron_calendar_end((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000101'),30), 'Monto 4500 vence en 30 dias');
+select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000101'), 15::bigint, 'Monto 4500 permiso con cupos correctos');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000102', '24a00000-0000-0000-0000-000000000014', 6000) is not null, 'Primera activacion 6000');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000102'), 'activation'::text, 'Monto 6000 activa');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000102'), 30, 'Monto 6000 solo concede 30 dias');
+select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000102'), 20::bigint, 'Monto 6000 concede cupos proporcionales');
+select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000102'), analiza_private.patron_calendar_end((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000102'),30), 'Monto 6000 vence en 30 dias');
+select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000102'), 20::bigint, 'Monto 6000 permiso con cupos correctos');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000103', '24a00000-0000-0000-0000-000000000015', 2147483647) is not null, 'Primera activacion 2147483647');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000103'), 'activation'::text, 'Monto 2147483647 activa');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000103'), 30, 'Monto 2147483647 solo concede 30 dias');
+select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000103'), 7158278::bigint, 'Monto 2147483647 concede cupos proporcionales');
+select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000103'), analiza_private.patron_calendar_end((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000103'),30), 'Monto 2147483647 vence en 30 dias');
+select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000103'), 7158278::bigint, 'Monto 2147483647 permiso con cupos correctos');
+-- RPC usan now() estable durante la prueba; anclar fixture tras verificar reloj real.
+update public.access_entitlements set starts_at=now(),expires_at=analiza_private.patron_calendar_end(now(),30) where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001';
 select is((select role from public.profiles where id='24a00000-0000-0000-0000-000000000001'), 'visitor'::text, 'Aporte no altera rol de perfil');
 set local role authenticated;
 set local request.jwt.claim.sub = '24a00000-0000-0000-0000-000000000001';
-select is(public.patron_access_until(), (select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000005'), 'Vigencia suma toda cadena continua');
-select is(public.patron_analysis_quota(), 65::bigint, 'Cupos suman 65 sin duplicar reintento');
+select is(public.patron_access_until(), (select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000001'), 'Vigencia mantiene corte de la activacion');
+select is(public.patron_analysis_quota(), 10::bigint, 'Voluntarios no agregan cupos');
 select ok(public.has_full_access(), 'Permiso completo por aporte vigente');
 select ok(public.student_access_until() is null, 'No convierte adulto en estudiante');
 set local role authenticated;
@@ -138,8 +166,8 @@ select ok(not public.has_full_access(), 'Vencido y revocado no dan permiso');
 select is(public.patron_analysis_quota(), 10::bigint, 'Vencido conserva cupos, revocado no suma');
 reset role;
 select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000023', '24a00000-0000-0000-0000-000000000002', 3000) is not null, 'Nuevo aporte tras caducidad');
-select is((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000023'), now(), 'Tras vencer se reinicia desde ahora');
-select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000023'), ((now() at time zone 'America/Santiago') + interval '30 days') at time zone 'America/Santiago', 'No arrastra periodos vencidos ni revocados');
+select is((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000023'), (select recorded_at from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000023'), 'Tras vencer inicia al registrar');
+select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000023'), analiza_private.patron_calendar_end((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000023'),30), 'No arrastra periodos vencidos ni revocados');
 set local role authenticated;
 set local request.jwt.claim.sub = '24a00000-0000-0000-0000-000000000002';
 select is(public.patron_analysis_quota(), 20::bigint, 'Renovacion conserva cupos anteriores y suma diez');
@@ -175,7 +203,7 @@ select is((select status from public.access_entitlements where modality='patron_
 set local role authenticated;
 set local request.jwt.claim.sub = '24a00000-0000-0000-0000-000000000001';
 select ok(public.patron_access_until() is null, 'Sin tramo vigente no muestra reserva futura');
-select is(public.patron_analysis_quota(), 55::bigint, 'Revocado no concede cuota; no activa permiso');
+select is(public.patron_analysis_quota(), 0::bigint, 'Revocado no concede cuota; voluntarios tampoco');
 select ok(not public.has_full_access(), 'Revocacion del tramo vigente retira acceso actual');
 reset role;
 -- El contador distingue obras, no pasos. Los datos son sinteticos y
@@ -189,7 +217,7 @@ select throws_ok('select public.saved_analysis_count()', '42501', null, 'Conteo 
 reset role;
 select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000081','24a00000-0000-0000-0000-000000000011',3300) is not null, '3300 CLP confirma aporte personalizado');
 select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000081'),11::bigint,'3300 CLP concede 11 cupos');
-select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000081'),33,'3300 CLP concede 33 dias');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000081'),30,'3300 CLP concede 30 dias');
 set local role authenticated;
 set local request.jwt.claim.sub = '24a00000-0000-0000-0000-000000000011';
 select is(public.saved_analysis_count(),0::bigint,'Cuenta sin trabajos tiene 0 usados');
@@ -234,15 +262,50 @@ select is(public.patron_analysis_quota()-public.saved_analysis_count(),10::bigin
 set local request.jwt.claim.sub = '24a00000-0000-0000-0000-000000000002';
 select is(public.saved_analysis_count(),1::bigint,'Eliminacion propia no afecta al otro usuario');
 reset role;
--- Caso de negocio explicito: 2 cafes aportados en eventos independientes.
-select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000091','24a00000-0000-0000-0000-000000000012',3000) is not null,'Primer cafe de la cuenta nueva');
-select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000092','24a00000-0000-0000-0000-000000000012',3000) is not null,'Segundo cafe independiente');
-select is(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000092','24a00000-0000-0000-0000-000000000012',3000),(select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000092'),'Reintentar el segundo cafe no vuelve a asignar');
+-- Aportes independientes durante el periodo, caducidad y reintentos.
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000091', '24a00000-0000-0000-0000-000000000012', 3000) is not null,'Primer cafe de la cuenta nueva');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000092', '24a00000-0000-0000-0000-000000000012', 3000) is null,'Segundo cafe durante vigencia es voluntario');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000092'),'voluntary'::text,'Segundo aporte registrado sin beneficio');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000092'),0,'Segundo aporte cero dias');
+select is((select analysis_slots_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000092'),0::bigint,'Segundo aporte cero cupos');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000092', '24a00000-0000-0000-0000-000000000012', 3000) is null,'Reintento del segundo cafe no otorga nada');
+update public.access_entitlements set starts_at=now(),expires_at=analiza_private.patron_calendar_end(now(),30)
+where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000091';
 set local role authenticated;
 set local request.jwt.claim.sub = '24a00000-0000-0000-0000-000000000012';
-select is(public.patron_analysis_quota(),20::bigint,'Dos eventos de 3000 acumulan 20 cupos, no 30');
-select is(public.patron_access_until(),(((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000091') at time zone 'America/Santiago') + interval '30 days') at time zone 'America/Santiago','Dos eventos de 3000 acumulan dos tramos de 30 dias calendario');
+select is(public.patron_analysis_quota(),10::bigint,'Dos eventos durante vigencia conservan diez cupos');
+select is(public.patron_access_until(),(select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000091'),'Segundo cafe no prorroga corte');
 reset role;
+update public.access_entitlements set starts_at=now()-interval '31 days', expires_at=now()-interval '1 day',status='expired'
+where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000091';
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000092', '24a00000-0000-0000-0000-000000000012', 3000) is null,'Repetir voluntario vencido no activa');
+select ok((select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000092') is null,'Voluntario sigue sin permiso despues de caducar');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000093', '24a00000-0000-0000-0000-000000000012', 6000) is not null,'Nuevo aporte tras caducar activa');
+select is((select contribution_kind from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000093'),'activation'::text,'Renovacion clasificada activacion');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000093'),30,'Renovacion de dos cafes solo treinta dias');
+select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000093'),analiza_private.patron_calendar_end((select starts_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000093'),30),'Nuevo corte mensual');
+select is(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000093', '24a00000-0000-0000-0000-000000000012', 6000),(select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000093'),'Reintento renovacion idempotente');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000094', '24a00000-0000-0000-0000-000000000012', 9000) is null,'Aporte posterior a renovacion vuelve a ser voluntario');
+set local role authenticated;
+set local request.jwt.claim.sub = '24a00000-0000-0000-0000-000000000012';
+select is(public.patron_analysis_quota(),30::bigint,'Renovacion suma 20 a los diez anteriores');
+reset role;
+
+-- Historial anterior: no recalcular ni recortar beneficios ya registrados.
+insert into analiza_private.patron_contributions
+ (id,user_id,amount_clp,contribution_kind,days_granted,analysis_slots_granted,recorded_at)
+ values ('24ae0000-0000-0000-0000-000000000111','24a00000-0000-0000-0000-000000000016',6000,'legacy',60,20,now()-interval '1 day');
+insert into public.access_entitlements
+ (user_id,modality,source_ref_id,starts_at,expires_at,status,patron_analysis_slots)
+ values ('24a00000-0000-0000-0000-000000000016','patron_coffee','24ae0000-0000-0000-0000-000000000111',now()-interval '1 day',now()+interval '59 days','active',20);
+select is(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000111', '24a00000-0000-0000-0000-000000000016', 6000),(select id from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000111'),'Evento historico se reintenta sin transformar');
+select is((select days_granted from analiza_private.patron_contributions where id='24ae0000-0000-0000-0000-000000000111'),60,'Historial preserva dias otorgados');
+select ok(analiza_private.register_confirmed_patron_contribution('24ae0000-0000-0000-0000-000000000112', '24a00000-0000-0000-0000-000000000016', 3000) is null,'Aporte durante periodo historico es voluntario');
+select is((select expires_at from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000111'),now()+interval '59 days','No modifica vencimiento historico');
+select is((select patron_analysis_slots from public.access_entitlements where modality='patron_coffee' and source_ref_id='24ae0000-0000-0000-0000-000000000111'),20::bigint,'No modifica cupos historicos');
+select throws_ok($q$update analiza_private.patron_contributions set days_granted=30 where id='24ae0000-0000-0000-0000-000000000112'$q$,'23514',null,'Voluntario no admite dias positivos');
+select throws_ok($q$update analiza_private.patron_contributions set analysis_slots_granted=1 where id='24ae0000-0000-0000-0000-000000000112'$q$,'23514',null,'Voluntario no admite cupos positivos');
+select throws_ok($q$update analiza_private.patron_contributions set days_granted=60 where id='24ae0000-0000-0000-0000-000000000101'$q$,'23514',null,'Activacion no admite vigencia de 60 dias');
 select is((select count(*) from public.artwork_identities where analysis_enabled), 0::bigint, 'No activa persistencia de obras');
 select is((select patron_analysis_slots from public.access_entitlements where modality='student_code' and source_ref_id='24ae0000-0000-0000-0000-000000000031'), 0::bigint, 'Permiso docente conserva cuota Mecenas cero');
 select throws_ok($q$update public.access_entitlements set patron_analysis_slots=1 where modality='student_code' and source_ref_id='24ae0000-0000-0000-0000-000000000031'$q$, '23514', null, 'Cuota Mecenas no se asigna a permiso docente');

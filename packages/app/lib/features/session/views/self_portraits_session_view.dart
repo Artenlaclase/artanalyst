@@ -1,10 +1,10 @@
+import 'package:art_analyst_app/features/account/views/patron_session_boundary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:art_analyst_app/core/router/app_routes.dart';
 import 'package:art_analyst_shared/shared.dart';
 import 'package:art_analyst_app/core/widgets/smart_artwork_image.dart';
-import 'package:art_analyst_app/core/widgets/app_logo.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_cubit.dart';
 import 'package:art_analyst_app/features/catalog/cubit/catalog_state.dart';
 
@@ -72,7 +72,8 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 700;
-    final isCompactTabs = screenWidth < 600;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+    final isCompactTabs = screenWidth < 600 || largeText;
 
     return Scaffold(
       appBar: AppBar(
@@ -132,16 +133,13 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
             ),
           ],
         ),
-        actions: isMobile
-            ? const [
-                Padding(
-                  padding: EdgeInsets.only(right: 8),
-                  child: Center(child: ArtenlaclaseLinkButton(width: 72)),
-                ),
-              ]
-            : null,
+        actions: const [
+          PatronHeaderAction(),
+          SizedBox(width: 8),
+        ],
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: largeText,
           labelPadding: isCompactTabs ? const EdgeInsets.symmetric(horizontal: 4) : null,
           labelStyle: TextStyle(
             fontSize: isCompactTabs ? 12.5 : 14.5,
@@ -248,9 +246,11 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
                           children: [
                             Icon(Icons.check_circle_rounded, color: Colors.white, size: 16),
                             SizedBox(width: 6),
-                            Text(
-                              '🟢 20 Obras 100% Libres de Derechos',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                            Flexible(
+                              child: Text(
+                                '🟢 20 Obras 100% Libres de Derechos',
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                              ),
                             ),
                           ],
                         ),
@@ -292,26 +292,127 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
             ),
             const SizedBox(height: 16),
 
-            // Selector horizontal de movimientos
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: movements.map((mov) {
-                  final isSelected = mov == 'Todos' ? _selectedMovement == null : _selectedMovement == mov;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(mov),
-                      selected: isSelected,
-                      onSelected: (_) {
-                        setState(() {
-                          _selectedMovement = mov == 'Todos' ? null : mov;
-                        });
-                      },
+            // Todos los movimientos accesibles sin desplazamiento horizontal.
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final colors = Theme.of(context).colorScheme;
+                final selected = _selectedMovement ?? 'Todos';
+                void select(String movement) {
+                  setState(() {
+                    _selectedMovement = movement == 'Todos' ? null : movement;
+                  });
+                }
+
+                if (constraints.maxWidth < 800 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 18) {
+                  // The compact filter is a rounded selection surface, not a form field.
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        key: const ValueKey('portrait-movement-menu'),
+                        value: selected,
+                        isExpanded: true,
+                        itemHeight: null,
+                        borderRadius: BorderRadius.circular(18),
+                        dropdownColor: colors.surface,
+                        icon: Icon(Icons.expand_more_rounded, color: colors.onPrimaryContainer),
+                        selectedItemBuilder: (context) => [
+                          for (final movement in movements)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: colors.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(Icons.filter_list_rounded,
+                                      size: 20, color: colors.onPrimary),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Movimiento artístico',
+                                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                            color: colors.onPrimaryContainer,
+                                          )),
+                                        const SizedBox(height: 2),
+                                        Text(movement,
+                                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                            color: colors.onPrimaryContainer,
+                                            fontWeight: FontWeight.w700,
+                                          )),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                        items: [
+                          for (final movement in movements)
+                            DropdownMenuItem<String>(
+                              value: movement,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                child: Text(
+                                  movement,
+                                  style: TextStyle(
+                                    fontWeight: movement == selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) select(value);
+                        },
+                      ),
                     ),
                   );
-                }).toList(),
-              ),
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Movimiento artístico',
+                      style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      key: const ValueKey('portrait-movement-chips'),
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final movement in movements)
+                          ChoiceChip(
+                            key: ValueKey('portrait-movement-$movement'),
+                            label: Text(movement),
+                            selected: movement == selected,
+                            selectedColor: colors.primary,
+                            checkmarkColor: colors.onPrimary,
+                            labelStyle: TextStyle(
+                              color: movement == selected ? colors.onPrimary : colors.onSurface,
+                              fontWeight: movement == selected ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                            onSelected: (_) => select(movement),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 12),
 
@@ -326,35 +427,35 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
             ),
             const SizedBox(height: 14),
 
-            // Grid responsivo de tarjetas
+            // Tarjetas con altura natural: cada botón sigue a su contenido.
             LayoutBuilder(
               builder: (context, constraints) {
-                int crossAxisCount = 1;
-                if (constraints.maxWidth >= 1100) {
-                  crossAxisCount = 4;
-                } else if (constraints.maxWidth >= 800) {
-                  crossAxisCount = 3;
-                } else if (constraints.maxWidth >= 520) {
-                  crossAxisCount = 2;
-                }
+                final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+                // Reduce columnas cuando aumenta el texto, sin achicarlo.
+                final width = constraints.maxWidth;
+                final columns = largeText
+                    ? (width >= 1100 ? 3 : width >= 700 ? 2 : 1)
+                    : (width >= 1100 ? 4 : width >= 800 ? 3 : width >= 520 ? 2 : 1);
+                const gap = 14.0;
+                final cardWidth = ((width - gap * (columns - 1)) / columns).floorToDouble();
 
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: 14,
-                    mainAxisSpacing: 14,
-                    childAspectRatio: 0.65,
-                  ),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final artwork = filtered[index];
-                    final image = loaded.primaryImages[artwork.id];
-                    final focusText = _analysisFocus[artwork.id] ?? 'Análisis del lenguaje visual y contexto histórico.';
-
-                    return _buildArtworkCard(context, artwork, image, focusText, isDark);
-                  },
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final artwork in filtered)
+                      SizedBox(
+                        width: cardWidth,
+                        child: _buildArtworkCard(
+                          context,
+                          artwork,
+                          loaded.primaryImages[artwork.id],
+                          _analysisFocus[artwork.id] ??
+                              'Análisis del lenguaje visual y contexto histórico.',
+                          isDark,
+                        ),
+                      ),
+                  ],
                 );
               },
             ),
@@ -372,17 +473,19 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
     bool isDark,
   ) {
     return Card(
+      key: ValueKey('portrait-card-${artwork.id}'),
+      margin: EdgeInsets.zero,
       elevation: 2,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
         onTap: () => _openArtworkAnalysis(context, artwork),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Imagen de la obra
-            Expanded(
-              flex: 5,
+            AspectRatio(
+              aspectRatio: 4 / 3,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -393,114 +496,109 @@ class _SelfPortraitsSessionViewState extends State<SelfPortraitsSessionView>
                     placeholderTitle: artwork.title,
                     placeholderArtist: artwork.artistName,
                   ),
-                  // Badge verde de Dominio Público
                   Positioned(
                     top: 8,
                     left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF2E7D32).withOpacity(0.92),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: const [
-                          BoxShadow(color: Colors.black38, blurRadius: 4),
-                        ],
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check_circle_rounded, color: Colors.white, size: 14),
-                          SizedBox(width: 4),
-                          Text(
-                            'Dominio Público',
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                        ],
+                    right: 8,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2E7D32).withOpacity(0.92),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check_circle_rounded, color: Colors.white, size: 14),
+                            SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                'Dominio Público',
+                                style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  // Chip de movimiento
                   if (artwork.department != null)
                     Positioned(
                       bottom: 8,
+                      left: 8,
                       right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.72),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          artwork.department!,
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                      child: Align(
+                        alignment: Alignment.bottomRight,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.72),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            artwork.department!,
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ),
                     ),
                 ],
               ),
             ),
-
-            // Información y Foco de Análisis
-            Expanded(
-              flex: 6,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      artwork.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    artwork.title,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${artwork.artistName ?? "Anónimo"} (${artwork.dateDisplay ?? ""})',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? Colors.white70 : Colors.black87,
+                      fontWeight: FontWeight.w500,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${artwork.artistName ?? "Anónimo"} (${artwork.dateDisplay ?? ""})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    key: ValueKey('portrait-focus-${artwork.id}'),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF2B2520) : const Color(0xFFF7F3EE),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isDark ? Colors.white12 : Colors.black12,
+                      ),
+                    ),
+                    child: Text(
+                      focusText,
                       style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white70 : Colors.black87,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 12,
+                        height: 1.35,
+                        color: isDark ? const Color(0xFFFFD8A8) : const Color(0xFF8B4513),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF2B2520) : const Color(0xFFF7F3EE),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isDark ? Colors.white12 : Colors.black12,
-                        ),
-                      ),
-                      child: Text(
-                        focusText,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          height: 1.35,
-                          color: isDark ? const Color(0xFFFFD8A8) : const Color(0xFF8B4513),
-                        ),
-                      ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    key: ValueKey('portrait-analyze-${artwork.id}'),
+                    onPressed: () => _openArtworkAnalysis(context, artwork),
+                    icon: const Icon(Icons.analytics_outlined, size: 18),
+                    label: const Text('Analizar en Visor',
+                      textAlign: TextAlign.center),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
-                    const Spacer(),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.tonalIcon(
-                        onPressed: () => _openArtworkAnalysis(context, artwork),
-                        icon: const Icon(Icons.analytics_outlined, size: 16),
-                        label: const Text('Analizar en Visor', style: TextStyle(fontSize: 12.5)),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],

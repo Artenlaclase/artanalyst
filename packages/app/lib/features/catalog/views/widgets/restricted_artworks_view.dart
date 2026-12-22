@@ -28,51 +28,74 @@ class CatalogSectionSelector extends StatelessWidget {
     final total = loaded.totalRegisteredCount;
     Widget option(String label, IconData icon, bool selected, Color accent,
         VoidCallback onPressed) {
+      final tint = theme.brightness == Brightness.dark ? colors.onSurface : accent;
       return Semantics(
         selected: selected,
         child: OutlinedButton(
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
-            backgroundColor: selected ? accent : colors.surfaceContainerLow,
+            minimumSize: const Size(0, 50),
+            backgroundColor: selected ? accent : colors.surface,
             foregroundColor: selected ? Colors.white : colors.onSurface,
-            side: BorderSide(color: selected ? accent : colors.outlineVariant),
+            side: BorderSide(
+              color: selected ? accent : colors.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 16),
-            const SizedBox(width: 6),
+            Icon(icon, size: 20, color: selected ? Colors.white : tint),
+            const SizedBox(width: 8),
             Flexible(child: Text(label, textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w600))),
+              style: TextStyle(fontWeight: selected ? FontWeight.w800 : FontWeight.w600))),
           ]),
         ),
       );
     }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: LayoutBuilder(builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final wide = constraints.maxWidth >= 690 && scale <= 1.3;
-        final paired = constraints.maxWidth >= 250 && scale <= 1.4;
-        final width = wide ? (constraints.maxWidth - 16) / 3
-            : paired ? (constraints.maxWidth - 8) / 2 : constraints.maxWidth;
+        final paired = constraints.maxWidth >= 300 && scale <= 1.3;
+        final catalog = option('Catálogo ($catalogCount)',
+          Icons.collections_bookmark_rounded,
+          !loaded.isMuseumSearchMode && !loaded.isRestrictedMode,
+          const Color(0xFF8B4513), onCatalog);
+        final museums = option('Museos Abiertos (PD)',
+          Icons.museum_rounded, loaded.isMuseumSearchMode,
+          const Color(0xFF2E7D32), onMuseums);
+        final masterpieces = option('Obras maestras ($masterpieceCount)',
+          Icons.gavel_rounded, loaded.isRestrictedMode,
+          const Color(0xFF9F3838), onRestricted);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(spacing: 8, runSpacing: 6, children: [
-                SizedBox(width: width, child: option('Catálogo ($catalogCount)',
-                  Icons.collections_bookmark_rounded,
-                  !loaded.isMuseumSearchMode && !loaded.isRestrictedMode,
-                  const Color(0xFF8B4513), onCatalog)),
-                SizedBox(width: width, child: option('Museos Abiertos (PD)',
-                  Icons.museum_rounded, loaded.isMuseumSearchMode,
-                  const Color(0xFF2E7D32), onMuseums)),
-                SizedBox(width: wide ? width : constraints.maxWidth,
-                  child: option('Obras maestras ($masterpieceCount)',
-                    Icons.gavel_rounded, loaded.isRestrictedMode,
-                    const Color(0xFF9F3838), onRestricted)),
-            ]),
+            if (wide || paired)
+              IntrinsicHeight(child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: catalog),
+                  const SizedBox(width: 8),
+                  Expanded(child: museums),
+                  if (wide) ...[
+                    const SizedBox(width: 8),
+                    Expanded(child: masterpieces),
+                  ],
+                ],
+              ))
+            else ...[
+              catalog,
+              const SizedBox(height: 8),
+              museums,
+            ],
+            if (!wide) ...[
+              const SizedBox(height: 8),
+              masterpieces,
+            ],
             const SizedBox(height: 6),
             Text(
               'Total registrado: ${total} ${total == 1 ? 'obra' : 'obras'}',
