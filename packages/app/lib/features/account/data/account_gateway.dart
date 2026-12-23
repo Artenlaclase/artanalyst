@@ -333,6 +333,14 @@ class SupabaseAccountGateway implements AccountGateway, TeacherAccessGateway, Pa
   }
 
   @override
+  Future<bool> archiveTeacherCode(String codeId) async {
+    final id = _requireAdult();
+    final result = await _ready.rpc('archive_teacher_code', params: {'p_code_id': codeId});
+    _ensureSameUser(id, anonymous: false);
+    return result as bool;
+  }
+
+  @override
   Future<PatronAudience> readPatronAudience() async {
     final id = userId;
     if (id == null) return PatronAudience.guest;

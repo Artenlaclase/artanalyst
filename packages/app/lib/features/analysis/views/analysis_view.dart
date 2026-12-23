@@ -15,8 +15,9 @@ import 'package:art_analyst_app/features/licensing/widgets/license_badge.dart';
 
 class AnalysisView extends StatelessWidget {
   final String artworkId;
+  final VoidCallback? onBack;
 
-  const AnalysisView({super.key, required this.artworkId});
+  const AnalysisView({super.key, required this.artworkId, this.onBack});
 
   @override
   Widget build(BuildContext context) {
@@ -24,12 +25,14 @@ class AnalysisView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          key: const ValueKey('analysis-back'),
+          tooltip: 'Volver',
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/catalog'),
+          onPressed: onBack ?? () => context.go('/catalog'),
         ),
         title: BlocBuilder<AnalysisCubit, AnalysisState>(
           builder: (context, state) {
-            if (state is AnalysisLoaded) {
+            if (state is AnalysisLoaded && state.artwork.id == artworkId) {
               if (compactHeader) return const Text('Análisis', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold));
               return Text(
                 state.artwork.title,
@@ -48,7 +51,7 @@ class AnalysisView extends StatelessWidget {
           ),
           BlocBuilder<AnalysisCubit, AnalysisState>(
             builder: (context, state) {
-              if (state is AnalysisLoaded) {
+              if (state is AnalysisLoaded && state.artwork.id == artworkId) {
                 final image = state.image;
                 final semaphore = image?.semaphoreColor ?? LicenseSemaphore.red;
                 final licenseType = image?.licenseType ?? LicenseType.copyright;
@@ -88,7 +91,7 @@ class AnalysisView extends StatelessWidget {
                   Text(state.message),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: () => context.go('/catalog'),
+                    onPressed: onBack ?? () => context.go('/catalog'),
                     child: const Text('Volver al catálogo'),
                   ),
                 ],
@@ -97,6 +100,22 @@ class AnalysisView extends StatelessWidget {
           }
 
           final loaded = state as AnalysisLoaded;
+          // A previously mounted route must never expose a different work
+          // from the shared Cubit (e.g. after browser history navigation).
+          if (loaded.artwork.id != artworkId) {
+            return Center(child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('Selecciona la obra nuevamente para continuar.',
+                  textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton.tonal(
+                  onPressed: onBack ?? () => context.go('/catalogo'),
+                  child: const Text('Volver al catálogo'),
+                ),
+              ]),
+            ));
+          }
 
           return LayoutBuilder(
             builder: (context, constraints) {

@@ -107,6 +107,7 @@ class AppRouter {
                 key: ValueKey(state.uri.toString()),
                 educationGateway: educationGateway,
                 museumRequested: state.uri.queryParameters['seccion'] == 'museos',
+                masterpiecesRequested: state.uri.queryParameters['seccion'] == 'obras-maestras',
               ),
             ),
             GoRoute(
@@ -134,7 +135,13 @@ class AppRouter {
               path: AppRoutes.portraits,
               builder: (context, state) {
                 final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0;
-                return SelfPortraitsSessionView(initialTab: tab);
+                return EducationalAreaGate(
+                  key: ValueKey(state.uri.toString()),
+                  gateway: educationGateway,
+                  feature: AccessFeature.portraitSession,
+                  title: 'Autorretratos',
+                  content: (_) => SelfPortraitsSessionView(initialTab: tab),
+                );
               },
             ),
             GoRoute(

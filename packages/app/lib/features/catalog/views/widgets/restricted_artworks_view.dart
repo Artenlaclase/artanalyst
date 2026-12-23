@@ -16,10 +16,11 @@ class CatalogSectionSelector extends StatelessWidget {
   final VoidCallback onMuseums;
   final VoidCallback onRestricted;
   final bool museumsLocked;
+  final bool masterpiecesLocked;
 
   const CatalogSectionSelector({super.key, required this.loaded,
     required this.onCatalog, required this.onMuseums, required this.onRestricted,
-    this.museumsLocked = false});
+    this.museumsLocked = false, this.masterpiecesLocked = false});
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +72,8 @@ class CatalogSectionSelector extends StatelessWidget {
           loaded.isMuseumSearchMode,
           const Color(0xFF2E7D32), onMuseums);
         final masterpieces = option('Obras maestras ($masterpieceCount)',
-          Icons.gavel_rounded, loaded.isRestrictedMode,
+          masterpiecesLocked ? Icons.lock_outline_rounded : Icons.gavel_rounded,
+          loaded.isRestrictedMode,
           const Color(0xFF9F3838), onRestricted);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -234,7 +236,7 @@ class _RestrictedArtworksViewState extends State<RestrictedArtworksView> {
                     'semáforo rojo y obras de consulta externa sin reproducción incorporada. '
                     'Esto no significa que todas las fotografías de esas obras estén restringidas.'),
                   SizedBox(height: 12),
-                  MasterpieceBody('Información educativa abierta · Consulta las condiciones de '
+                  MasterpieceBody('Información educativa · Consulta las condiciones de '
                     'la fuente antes de descargar, modificar o redistribuir imágenes.'),
                 ],
               ),

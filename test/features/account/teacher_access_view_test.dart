@@ -21,6 +21,10 @@ class FakeAccess implements TeacherAccessGateway, AccountGateway {
   int issuedCalls = 0;
   int rotatedCalls = 0;
   int revealCalls = 0;
+  final archiveCalls = <String>[];
+  final archivedCodes = <String>{};
+  bool archiveFails = false;
+  Completer<bool>? pendingArchive;
   bool revealFails = false;
   Completer<String?>? pendingReveal;
   final secrets = <String, String>{};
@@ -62,7 +66,9 @@ class FakeAccess implements TeacherAccessGateway, AccountGateway {
   @override
   Future<List<TeacherCode>?> listTeacherCodes() async {
     if (fail) throw StateError('offline');
-    return authorized && id != null && !anonymous ? List.of(codes) : null;
+    return authorized && id != null && !anonymous
+        ? codes.where((code) => !archivedCodes.contains(code.id)).toList()
+        : null;
   }
   @override
   Future<String?> revealTeacherCode(String codeId) async {
@@ -102,6 +108,17 @@ class FakeAccess implements TeacherAccessGateway, AccountGateway {
     final c = codes[index];
     codes[index] = TeacherCode(id: c.id, course: c.course, capacity: c.capacity, used: c.used,
       startsAt: c.startsAt, expiresAt: c.expiresAt, revokedAt: DateTime.utc(2026, 12, 21));
+    secrets.remove(codeId);
+    return true;
+  }
+  @override
+  Future<bool> archiveTeacherCode(String codeId) async {
+    if (!authorized || id == null || anonymous) throw StateError('denied');
+    archiveCalls.add(codeId);
+    if (archiveFails) throw StateError('offline');
+    if (pendingArchive != null && !(await pendingArchive!.future)) return false;
+    if (!codes.any((c) => c.id == codeId)) return false;
+    archivedCodes.add(codeId);
     secrets.remove(codeId);
     return true;
   }
@@ -592,4 +609,129 @@ void main() {
     expect(tester.takeException(),isNull);
   });
 
+
+  TeacherCode fixture(String id, {bool expired = false, bool revoked = false}) {
+    final now = DateTime.now();
+    return TeacherCode(id: id, course: 'Curso $id', capacity: 5, used: 1,
+      startsAt: now.subtract(const Duration(days: 3)),
+      expiresAt: now.add(Duration(days: expired ? -1 : 2)),
+      revokedAt: revoked ? now : null,
+      canReveal: !expired && !revoked, canRotate: !expired && !revoked);
+  }
+
+  Future<void> openArchive(WidgetTester tester, String id) async {
+    final target = key('archive-code-$id');
+    expect(target, findsOneWidget);
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    expect(find.text('¿Eliminar código docente?'), findsOneWidget);
+  }
+
+  testWidgets('F2.5-D.3: vencido y revocado se pueden eliminar en movil',
+      (tester) async {
+    final gateway = FakeAccess()..changeUser('owner', owner: true);
+    gateway.codes.addAll([fixture('vencido', expired: true), fixture('revocado', revoked: true)]);
+    await showView(tester, gateway, owner: true, mobile: true);
+    expect(find.text('No admite nuevos canjes'), findsNWidgets(2));
+    await openArchive(tester, 'vencido');
+    await tapText(tester, 'Cancelar');
+    expect(gateway.archiveCalls, isEmpty);
+    expect(key('teacher-code-vencido'), findsOneWidget);
+    await openArchive(tester, 'vencido');
+    await tapText(tester, 'Eliminar');
+    expect(key('teacher-code-vencido'), findsNothing);
+    expect(key('teacher-code-revocado'), findsOneWidget);
+    await openArchive(tester, 'revocado');
+    await tapText(tester, 'Eliminar');
+    expect(gateway.archiveCalls, ['vencido', 'revocado']);
+    expect(find.text('Cursos y códigos (0)'), findsOneWidget);
+    expect(gateway.codes.length, 2);
+    await tapText(tester, 'Actualizar listado');
+    expect(find.text('Cursos y códigos (0)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('F2.5-D.3: vigente advierte y retira solo el curso elegido',
+      (tester) async {
+    final gateway = FakeAccess()..changeUser('owner', owner: true);
+    gateway.codes.addAll([fixture('elegido'), fixture('otro')]);
+    gateway.secrets['elegido'] = '0123456789ABCDEFFEDC';
+    await showView(tester, gateway, owner: true);
+    final reveal = find.descendant(of: key('teacher-code-elegido'), matching: find.text('Mostrar código'));
+    await tester.ensureVisible(reveal);
+    await tester.tap(reveal);
+    await tester.pumpAndSettle();
+    expect(key('revealed-code-elegido'), findsOneWidget);
+    await openArchive(tester, 'elegido');
+    expect(find.textContaining('Los permisos asociados quedarán revocados'), findsOneWidget);
+    expect(key('revealed-code-elegido'), findsNothing);
+    await tapText(tester, 'Eliminar');
+    expect(gateway.archiveCalls, ['elegido']);
+    expect(key('teacher-code-elegido'), findsNothing);
+    expect(key('teacher-code-otro'), findsOneWidget);
+    expect(find.text('Código eliminado del listado. Historial conservado.'), findsOneWidget);
+    expect(gateway.secrets.containsKey('elegido'), isFalse);
+    expect(gateway.codes.firstWhere((c) => c.id == 'elegido').used, 1);
+  });
+
+  testWidgets('F2.5-D.3: error no declara exito ni permite reintento ciego',
+      (tester) async {
+    final gateway = FakeAccess()..changeUser('owner', owner: true)..archiveFails = true;
+    gateway.codes.add(fixture('curso'));
+    await showView(tester, gateway, owner: true);
+    await openArchive(tester, 'curso');
+    await tapText(tester, 'Eliminar');
+    expect(gateway.archiveCalls, ['curso']);
+    expect(gateway.archivedCodes, isEmpty);
+    expect(find.textContaining('No se pudo confirmar la eliminación.'), findsOneWidget);
+    expect(key('archive-code-curso'), findsNothing);
+    gateway.archiveFails = false;
+    await tapText(tester, 'Actualizar listado');
+    expect(key('archive-code-curso'), findsOneWidget);
+    expect(gateway.archiveCalls.length, 1);
+  });
+
+  testWidgets('F2.5-D.3: adulto no titular y alumno no tienen eliminacion',
+      (tester) async {
+    final gateway = FakeAccess()..changeUser('adult');
+    gateway.codes.add(fixture('privado'));
+    await showView(tester, gateway, owner: true);
+    expect(key('archive-code-privado'), findsNothing);
+    gateway.changeUser('student-a', anon: true);
+    await tester.pumpAndSettle();
+    expect(find.text('Eliminar código'), findsNothing);
+    expect(gateway.archiveCalls, isEmpty);
+  });
+
+  testWidgets('F2.5-D.3: cambio de cuenta durante confirmacion no elimina',
+      (tester) async {
+    final gateway = FakeAccess()..changeUser('owner', owner: true);
+    gateway.codes.add(fixture('curso'));
+    await showView(tester, gateway, owner: true);
+    await openArchive(tester, 'curso');
+    gateway.changeUser('adult');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Eliminar');
+    expect(gateway.archiveCalls, isEmpty);
+    expect(key('archive-code-curso'), findsNothing);
+  });
+
+  testWidgets('F2.5-D.3: respuesta tardia no muestra estado a otra cuenta',
+      (tester) async {
+    final gateway = FakeAccess()..changeUser('owner', owner: true);
+    gateway.codes.add(fixture('curso'));
+    gateway.pendingArchive = Completer<bool>();
+    await showView(tester, gateway, owner: true);
+    await openArchive(tester, 'curso');
+    final button = find.text('Eliminar');
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(gateway.archiveCalls, ['curso']);
+    gateway.changeUser('adult');
+    gateway.pendingArchive!.complete(true);
+    await tester.pumpAndSettle();
+    expect(key('archive-code-curso'), findsNothing);
+    expect(find.text('Código eliminado del listado. Historial conservado.'), findsNothing);
+  });
 }

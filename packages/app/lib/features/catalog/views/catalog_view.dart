@@ -17,7 +17,9 @@ import 'package:art_analyst_app/core/widgets/app_logo.dart';
 class CatalogView extends StatelessWidget {
   final AccessReadGateway? educationGateway;
   final bool museumRequested;
-  const CatalogView({super.key, this.educationGateway, this.museumRequested = false});
+  final bool masterpiecesRequested;
+  const CatalogView({super.key, this.educationGateway, this.museumRequested = false,
+    this.masterpiecesRequested = false});
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +35,8 @@ class CatalogView extends StatelessWidget {
     final configured = educationGateway != null;
     final museumsLocked = snapshot != null &&
         educationPolicy.decide(snapshot, AccessFeature.openMuseums) != AccessDecision.allowed;
+    final masterpiecesLocked = snapshot != null &&
+        educationPolicy.decide(snapshot, AccessFeature.masterpieces) != AccessDecision.allowed;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 700;
@@ -123,11 +127,11 @@ class CatalogView extends StatelessWidget {
           }
 
           final current = state as CatalogLoaded;
-          // In the configured app, the URL determines the museum entry.
-          // A retained Cubit selection cannot reopen a protected explorer.
+          // In the configured app, the URL determines the selected section.
+          // Retained Cubit selections cannot reopen protected content.
           final loaded = configured
               ? current.copyWith(isMuseumSearchMode: museumRequested,
-                  isRestrictedMode: !museumRequested && current.isRestrictedMode)
+                  isRestrictedMode: !museumRequested && masterpiecesRequested)
               : current;
           final isMuseumMode = loaded.isMuseumSearchMode;
           final isRestrictedMode = loaded.isRestrictedMode;
@@ -139,9 +143,12 @@ class CatalogView extends StatelessWidget {
               CatalogSectionSelector(
                 loaded: loaded,
                 museumsLocked: museumsLocked,
+                masterpiecesLocked: masterpiecesLocked,
                 onCatalog: () {
                   context.read<CatalogCubit>().setMuseumSearchMode(false);
-                  if (configured && museumRequested) context.go(AppRoutes.catalog);
+                  if (configured && (museumRequested || masterpiecesRequested)) {
+                    context.go(AppRoutes.catalog);
+                  }
                 },
                 onMuseums: () {
                   if (configured) {
@@ -151,12 +158,29 @@ class CatalogView extends StatelessWidget {
                   }
                 },
                 onRestricted: () {
-                  context.read<CatalogCubit>().showRestrictedArtworks();
-                  if (configured && museumRequested) context.go(AppRoutes.catalog);
+                  if (configured) {
+                    context.go('${AppRoutes.catalog}?seccion=obras-maestras');
+                  } else {
+                    context.read<CatalogCubit>().showRestrictedArtworks();
+                  }
                 },
               ),
 
-              if (isRestrictedMode)
+              if (isRestrictedMode && masterpiecesLocked)
+                Expanded(
+                  child: EducationLockedView(
+                    title: 'Obras maestras',
+                    feature: AccessFeature.masterpieces,
+                    snapshot: snapshot!,
+                    gateway: educationGateway!,
+                    retry: retry,
+                    onCatalogue: () {
+                      context.read<CatalogCubit>().setMuseumSearchMode(false);
+                      context.go(AppRoutes.catalog);
+                    },
+                  ),
+                )
+              else if (isRestrictedMode)
                 Expanded(
                   child: RestrictedArtworksView(
                     artworks: loaded.restrictedArtworks,

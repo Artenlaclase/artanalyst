@@ -443,6 +443,63 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
     }
   }
 
+  Future<void> _archive(TeacherCode code) async {
+    if (!widget.ownerMode || _busy || _issued != null || _codes == null ||
+        !_codes!.any((c) => c.id == code.id)) return;
+    final id = _gateway.userId;
+    final generation = _sessionGeneration;
+    if (id == null || id != _sessionId || _gateway.isAnonymous) return;
+    bool sameSession() => mounted && generation == _sessionGeneration &&
+        id == _sessionId && id == _gateway.userId && !_gateway.isAnonymous;
+    setState(_clearRevealed);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final scheme = Theme.of(context).colorScheme;
+        return AlertDialog(
+          scrollable: true,
+          title: const Text('¿Eliminar código docente?'),
+          content: Text('El código del curso «${code.course}» se retirará del listado y dejará de admitir canjes. '
+              'Los permisos asociados quedarán revocados; los demás accesos no cambiarán. '
+              'El historial de canjes se conservará. Esta acción no se puede deshacer desde la app.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Eliminar'),
+            ),
+          ],
+        );
+      },
+    );
+    if (!sameSession() || confirmed != true || _busy || _issued != null ||
+        _codes == null || !_codes!.any((c) => c.id == code.id)) return;
+    setState(() { _busy = true; _notice = null; _error = false; });
+    var accepted = false;
+    try {
+      accepted = await _gateway.archiveTeacherCode(code.id);
+      if (!sameSession()) return;
+      await _refreshData();
+      if (!sameSession()) return;
+      final verified = _codes != null && !_codes!.any((c) => c.id == code.id);
+      if (accepted && verified) {
+        _message('Código eliminado del listado. Historial conservado.');
+      } else {
+        _message('No se pudo confirmar la eliminación. Actualiza el listado.', error: true);
+      }
+    } catch (_) {
+      if (!sameSession()) return;
+      setState(() => _codes = null);
+      _message(accepted
+          ? 'Código eliminado. No se pudo actualizar el listado; vuelve a consultar.'
+          : 'No se pudo confirmar la eliminación. Actualiza el listado antes de volver a intentarlo.',
+          error: true);
+    } finally {
+      _finish();
+    }
+  }
+
   @override
   void dispose() {
     _subscription?.cancel();
@@ -705,7 +762,9 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
             child: LinearProgressIndicator(value: code.used / code.capacity, minHeight: 7),
           ),
           const SizedBox(height: 6),
-          Text(available == 0 ? 'Sin cupos disponibles' : 'Cupos disponibles: $available',
+          Text(code.revokedAt != null || !code.canRotate
+              ? 'No admite nuevos canjes'
+              : available == 0 ? 'Sin cupos disponibles' : 'Cupos disponibles: $available',
             style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
           const SizedBox(height: 12),
           Wrap(spacing: 22, runSpacing: 8, children: [
@@ -755,20 +814,27 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
             Text('Código anterior sin copia recuperable. Regenera una vez para poder volver a consultarlo.',
               style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
           ],
-          if (code.revokedAt == null) ...[
-            const SizedBox(height: 12),
-            const Divider(),
-            Text('Gestión del código', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 6),
-            _ownerActions([
-              if (code.canRotate)
-                OutlinedButton.icon(onPressed: locked ? null : () => _rotate(code),
-                  icon: const Icon(Icons.autorenew), label: const Text('Regenerar código')),
+          const SizedBox(height: 12),
+          const Divider(),
+          Text('Gestión del código', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 6),
+          _ownerActions([
+            if (code.revokedAt == null && code.canRotate)
+              OutlinedButton.icon(onPressed: locked ? null : () => _rotate(code),
+                icon: const Icon(Icons.autorenew), label: const Text('Regenerar código')),
+            if (code.revokedAt == null)
               OutlinedButton.icon(onPressed: locked ? null : () => _revoke(code),
                 style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
                 icon: const Icon(Icons.block), label: const Text('Revocar código')),
-            ]),
-          ],
+            OutlinedButton.icon(
+              key: ValueKey('archive-code-${code.id}'),
+              onPressed: locked ? null : () => _archive(code),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: scheme.error, minimumSize: const Size(0, 48)),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Eliminar código', textAlign: TextAlign.center),
+            ),
+          ]),
         ]),
       ),
     );
@@ -807,7 +873,7 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 12),
         if (_codes!.isEmpty)
-          const Text('No hay códigos registrados. Selecciona Nuevo código para crear el primero.'),
+          const Text('No hay códigos en el listado. Selecciona Nuevo código para crear uno.'),
         for (final code in _codes!) ...[
           _teacherCard(code),
           const SizedBox(height: 10),

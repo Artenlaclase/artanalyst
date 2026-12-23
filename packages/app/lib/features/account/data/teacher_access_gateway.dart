@@ -17,6 +17,9 @@ abstract class TeacherAccessGateway {
   /// Null: course missing, expired or revoked. Server keeps existing grants.
   Future<String?> rotateTeacherCode(String id);
   Future<bool> revokeTeacherCode(String id);
+  /// Permanently removes the code from the active list, revokes only its
+  /// grants and retains redemption history. Owner authorization is server-side.
+  Future<bool> archiveTeacherCode(String id);
 }
 
 class StudentAccess {

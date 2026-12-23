@@ -11,6 +11,8 @@ import 'app_routes.dart';
 import 'catalogue_resume.dart';
 import '../../features/account/views/catalogue_continuation_view.dart';
 import '../access_catalog.dart';
+import '../access_policy.dart';
+import '../../features/account/views/education_access_boundary.dart';
 import '../first_analysis_gate.dart';
 
 /// Waits for the catalogue before resolving either a clean URL or an old ID.
@@ -19,8 +21,14 @@ class ArtworkRouteView extends StatefulWidget {
   final String reference;
   final OpenMuseumSearchService? museumService;
   final FirstAnalysisGate? previewGate;
+  // Only the verified educational boundary can construct this inner route.
+  final AccessSnapshot? _extendedSession;
   const ArtworkRouteView({super.key, required this.reference, this.museumService,
-    this.previewGate});
+    this.previewGate}) : _extendedSession = null;
+
+  const ArtworkRouteView._extended({super.key, required this.reference,
+    this.museumService, required this.previewGate, required AccessSnapshot session})
+    : _extendedSession = session;
 
   @override
   State<ArtworkRouteView> createState() => _ArtworkRouteViewState();
@@ -33,8 +41,11 @@ class _ArtworkRouteResult {
   final Artwork? firstArtwork;
   final bool previewUnavailable;
   final PreviewOutcome? blockedOutcome;
+  final bool requiresExtendedAccess;
+  final bool fromMuseum;
   const _ArtworkRouteResult({this.artwork, this.restricted = false, this.message,
-    this.firstArtwork, this.previewUnavailable = false, this.blockedOutcome});
+    this.firstArtwork, this.previewUnavailable = false, this.blockedOutcome,
+    this.requiresExtendedAccess = false, this.fromMuseum = false});
 }
 
 class _ArtworkRouteViewState extends State<ArtworkRouteView> {
@@ -51,7 +62,8 @@ class _ArtworkRouteViewState extends State<ArtworkRouteView> {
   void didUpdateWidget(covariant ArtworkRouteView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.reference != widget.reference ||
-        oldWidget.previewGate != widget.previewGate) _start();
+        oldWidget.previewGate != widget.previewGate ||
+        oldWidget._extendedSession != widget._extendedSession) _start();
   }
 
   void _start() {
@@ -63,7 +75,16 @@ class _ArtworkRouteViewState extends State<ArtworkRouteView> {
     _future = Future.microtask(() => _resolve(catalog, analysis, reference, generation));
   }
 
-  bool _current(int generation) => mounted && generation == _generation;
+  bool _current(int generation) {
+    if (!mounted || generation != _generation) return false;
+    final session = widget._extendedSession;
+    if (session == null) return true;
+    final gateway = widget.previewGate!.gateway;
+    final until = session.activeUntil;
+    return session.hasActiveEducationAccess && until != null &&
+        until.isAfter(DateTime.now()) && gateway.userId == session.userId &&
+        gateway.isAnonymous == session.isAnonymous;
+  }
 
   Future<_ArtworkRouteResult> _resolve(CatalogCubit catalog,
       AnalysisCubit analysis, String reference, int generation) async {
@@ -84,8 +105,17 @@ class _ArtworkRouteViewState extends State<ArtworkRouteView> {
       }
 
       Artwork? artwork = AppRoutes.findLocal(state.artworks, reference);
+      final fromMuseum = artwork == null;
       ArtworkImage? image;
       final wikiPage = Artwork.wikiPageIdForRoute(reference);
+      final gate = widget.previewGate;
+      // Check the unfiltered local catalogue first. A shared museum link
+      // never starts a remote request or reads the visitor preview until
+      // the educational boundary has verified a current entitlement.
+      if (gate != null && widget._extendedSession == null && artwork == null &&
+          (wikiPage != null || AppRoutes.findLocal(state.remoteArtworks, reference) != null)) {
+        return const _ArtworkRouteResult(requiresExtendedAccess: true);
+      }
       if (artwork != null) {
         image = state.primaryImages[artwork.id];
       } else if (wikiPage != null) {
@@ -128,35 +158,43 @@ class _ArtworkRouteViewState extends State<ArtworkRouteView> {
         return unavailable;
       }
 
-      final gate = widget.previewGate;
       if (gate != null) {
         final classified = const AccessCatalog().classify(state, artwork, image);
-        final preview = await gate.check(classified,
-            isCurrent: () => _current(generation) &&
-                ModalRoute.of(context)?.isCurrent != false);
-        if (!_current(generation)) return unavailable;
-        if (preview.outcome == PreviewOutcome.secondArtwork) {
-          final first = state.artworks.where((a) => a.id == preview.firstArtworkId);
-          final firstArtwork = first.length == 1 ? first.single : null;
-          return _ArtworkRouteResult(
-            artwork: artwork,
-            blockedOutcome: PreviewOutcome.secondArtwork,
-            firstArtwork: firstArtwork,
-          );
-        }
-        if (preview.outcome == PreviewOutcome.confirmEmail ||
-            preview.outcome == PreviewOutcome.studentCodeRequired) {
-          return _ArtworkRouteResult(artwork: artwork,
-            blockedOutcome: preview.outcome,
-            message: preview.outcome == PreviewOutcome.confirmEmail
-                ? 'Verifica tu correo para continuar analizando las obras del catálogo.'
-                : 'Tu acceso estudiantil necesita un código vigente.');
-        }
-        if (preview.outcome == PreviewOutcome.unavailable) {
-          return const _ArtworkRouteResult(
-            message: 'No pudimos comprobar el acceso. Revisa tu conexión y el almacenamiento del navegador.',
-            previewUnavailable: true,
-          );
+        if (classified.scope == AnalysisScope.extended) {
+          final session = widget._extendedSession;
+          // FirstAnalysisGate is for the free catalogue only. The remote
+          // reproduction has its own verified session and license decision.
+          if (session == null || !_current(generation) ||
+              gate.policy.decide(session, AccessFeature.analyzeArtwork,
+                artwork: classified) != AccessDecision.allowed) return unavailable;
+        } else {
+          final preview = await gate.check(classified,
+              isCurrent: () => _current(generation) &&
+                  ModalRoute.of(context)?.isCurrent != false);
+          if (!_current(generation)) return unavailable;
+          if (preview.outcome == PreviewOutcome.secondArtwork) {
+            final first = state.artworks.where((a) => a.id == preview.firstArtworkId);
+            final firstArtwork = first.length == 1 ? first.single : null;
+            return _ArtworkRouteResult(
+              artwork: artwork,
+              blockedOutcome: PreviewOutcome.secondArtwork,
+              firstArtwork: firstArtwork,
+            );
+          }
+          if (preview.outcome == PreviewOutcome.confirmEmail ||
+              preview.outcome == PreviewOutcome.studentCodeRequired) {
+            return _ArtworkRouteResult(artwork: artwork,
+              blockedOutcome: preview.outcome,
+              message: preview.outcome == PreviewOutcome.confirmEmail
+                  ? 'Verifica tu correo para continuar analizando las obras del catálogo.'
+                  : 'Tu acceso estudiantil necesita un código vigente.');
+          }
+          if (preview.outcome == PreviewOutcome.unavailable) {
+            return const _ArtworkRouteResult(
+              message: 'No pudimos comprobar el acceso. Revisa tu conexión y el almacenamiento del navegador.',
+              previewUnavailable: true,
+            );
+          }
         }
       }
 
@@ -165,7 +203,7 @@ class _ArtworkRouteViewState extends State<ArtworkRouteView> {
       if (!_current(generation)) return unavailable;
       await analysis.loadArtworkAnalysis(artwork, image);
       if (!_current(generation)) return unavailable;
-      return _ArtworkRouteResult(artwork: artwork);
+      return _ArtworkRouteResult(artwork: artwork, fromMuseum: fromMuseum);
     } catch (_) {
       return const _ArtworkRouteResult(
         message: 'No se pudo abrir la obra. Verifica tu conexión o vuelve al catálogo.',
@@ -173,11 +211,28 @@ class _ArtworkRouteViewState extends State<ArtworkRouteView> {
     }
   }
 
+  /// The resolved artwork source, not mutable section flags or URL history,
+  /// determines the return destination. Keep the cached query and results.
+  void _backFromAnalysis(_ArtworkRouteResult result) {
+    if (result.fromMuseum) {
+      if (widget.previewGate != null) {
+        context.go('${AppRoutes.catalog}?seccion=museos');
+        return;
+      }
+      context.read<CatalogCubit>().setMuseumSearchMode(true);
+    }
+    context.go(AppRoutes.catalog);
+  }
+
   void _backToCatalogue(_ArtworkRouteResult? result) {
     final catalog = context.read<CatalogCubit>();
     final state = catalog.state;
     if (result?.restricted == true && state is CatalogLoaded &&
         state.restrictedArtworks.any((a) => a.id == result?.artwork?.id)) {
+      if (widget.previewGate != null) {
+        context.go('${AppRoutes.catalog}?seccion=obras-maestras');
+        return;
+      }
       catalog.showRestrictedArtworks();
     } else {
       catalog.setMuseumSearchMode(false);
@@ -195,6 +250,32 @@ class _ArtworkRouteViewState extends State<ArtworkRouteView> {
           return const Center(child: CircularProgressIndicator());
         }
         final result = snapshot.data;
+        if (result?.requiresExtendedAccess == true) {
+          final gate = widget.previewGate!;
+          return EducationAccessBoundary(
+            gateway: gate.gateway,
+            builder: (context, session, retry) {
+              if (gate.policy.decide(session, AccessFeature.openMuseums) ==
+                  AccessDecision.allowed) {
+                return ArtworkRouteView._extended(
+                  key: ValueKey(widget.reference),
+                  reference: widget.reference,
+                  museumService: widget.museumService,
+                  previewGate: gate,
+                  session: session,
+                );
+              }
+              return EducationLockedView(
+                title: 'Análisis de obras de museos',
+                feature: AccessFeature.openMuseums,
+                snapshot: session,
+                gateway: gate.gateway,
+                retry: retry,
+                onCatalogue: () => _backToCatalogue(result),
+              );
+            },
+          );
+        }
         if (result != null && result.blockedOutcome == PreviewOutcome.secondArtwork &&
             result.artwork != null) {
           final first = result.firstArtwork;
@@ -208,7 +289,11 @@ class _ArtworkRouteViewState extends State<ArtworkRouteView> {
         }
         if (result != null && result.artwork != null && !result.restricted &&
             result.message == null && result.blockedOutcome == null) {
-          return AnalysisView(key: ValueKey(result.artwork!.id), artworkId: result.artwork!.id);
+          return AnalysisView(
+            key: ValueKey(result.artwork!.id),
+            artworkId: result.artwork!.id,
+            onBack: () => _backFromAnalysis(result),
+          );
         }
         return Center(child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
