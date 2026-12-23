@@ -34,6 +34,13 @@ select ok(not exists (select 1 from pg_class c join pg_namespace n on c.relnames
  where n.nspname='public' and c.relname in ('profiles','artwork_identities','access_entitlements','user_analysis_progress') and not c.relrowsecurity), 'RLS en las cuatro tablas');
 select ok(not has_function_privilege('authenticated','analiza_private.create_profile_for_auth_user()','EXECUTE'), 'Trigger privilegiado no ejecutable por cliente');
 
+-- Una vez comprobado que el trigger inicial no importa raw_user_meta_data,
+-- alinear las identidades sintéticas A (estudiante anónimo) y B (mecenas confirmado)
+-- con la validación efectiva en auth.users exigida desde F2.3 y F2.6-A.
+update auth.users set is_anonymous = true where id = '10000000-0000-0000-0000-000000000001';
+update public.profiles set role = 'student', is_anonymous_student = true where id = '10000000-0000-0000-0000-000000000001';
+update auth.users set email = 'analiza-f20-b@example.test', email_confirmed_at = now() where id = '10000000-0000-0000-0000-000000000002';
+
 -- Habilitación exclusivamente sintética durante la prueba; nunca en la migración.
 update public.artwork_identities set analysis_enabled=true where app_id='sp01-durero-1500';
 insert into public.user_analysis_progress (user_id,artwork_id,level,user_response) values
