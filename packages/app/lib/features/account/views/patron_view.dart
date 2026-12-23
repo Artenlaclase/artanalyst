@@ -6,6 +6,7 @@ import '../../../core/router/app_routes.dart';
 import '../data/patron_gateway.dart';
 import '../data/teacher_access_gateway.dart';
 import 'patron_session_boundary.dart';
+import 'account_presentation.dart';
 
 class PatronView extends StatelessWidget {
   final PatronGateway gateway;
@@ -13,13 +14,9 @@ class PatronView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Mecenas · entorno local'),
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        tooltip: 'Volver al catálogo',
-        onPressed: () => context.go(AppRoutes.catalog),
-      ),
+    appBar: AccountBackBar(
+      tooltip: 'Volver al catálogo',
+      onBack: () => context.go(AppRoutes.catalog),
     ),
     body: PatronSessionBoundary(
       gateway: gateway,
@@ -86,16 +83,13 @@ class _ReturnToCatalog extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 360),
         child: SizedBox(
           width: double.infinity,
-          child: FilledButton.icon(
+          child: FilledButton.tonalIcon(
             key: const ValueKey('patron-return-catalog'),
             onPressed: () => context.go(AppRoutes.catalog),
             icon: const Icon(Icons.arrow_back_rounded),
             label: const Text('Continuar al catálogo',
               textAlign: TextAlign.center),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            ),
+            style: AccountPresentation.tonal(context),
           ),
         ),
       ),
@@ -118,6 +112,7 @@ class _PatronContentState extends State<_PatronContent> {
   PatronStatus? _status;
   bool _loading = false;
   bool _failed = false;
+  bool _updated = false;
   int _revision = 0;
 
   @override
@@ -129,17 +124,25 @@ class _PatronContentState extends State<_PatronContent> {
   bool get _sameSession => widget.gateway.userId == widget.userId &&
       !widget.gateway.isAnonymous;
 
-  Future<void> _load() async {
+  Future<void> _load({bool manual = false}) async {
     if (_loading || widget.userId == null || !_sameSession) return;
     final revision = ++_revision;
-    setState(() { _loading = true; _failed = false; _status = null; });
+    setState(() {
+      _loading = true;
+      _failed = false;
+      _updated = false;
+      _status = null;
+    });
     try {
       final status = await widget.gateway.loadPatronStatus();
       if (!mounted || revision != _revision) return;
       if (!_sameSession || status.userId != widget.userId) {
         throw StateError('Session changed');
       }
-      setState(() => _status = status);
+      setState(() {
+        _status = status;
+        _updated = manual;
+      });
     } catch (_) {
       if (mounted && revision == _revision) setState(() => _failed = true);
     } finally {
@@ -163,7 +166,8 @@ class _PatronContentState extends State<_PatronContent> {
     final status = guest
         ? _guest(context)
         : _PatronAccountPanel(status: verified, loading: _loading, failed: _failed,
-            onRefresh: _loading || !_sameSession ? null : _load);
+            updated: verified != null && _updated,
+            onRefresh: _loading || !_sameSession ? null : () => _load(manual: true));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -226,7 +230,7 @@ class _PatronContentState extends State<_PatronContent> {
                     padding: const EdgeInsets.all(20),
                     child: Text(_loading
                       ? 'Comprobando si tienes una vigencia activa…'
-                      : 'Comprueba tu acceso para saber si tu aporte activa beneficios o es voluntario.',
+                      : 'Actualiza tu estado para saber si tu aporte activa beneficios o es voluntario.',
                       key: const ValueKey('patron-quote-withheld')),
                   ),
                 );
@@ -279,6 +283,7 @@ class _ContributionCalculator extends StatefulWidget {
 
 class _ContributionCalculatorState extends State<_ContributionCalculator> {
   final _amount = TextEditingController(text: '3000');
+  String _customAmount = '10000';
   int _selection = 0;
   bool get _custom => _selection == 2;
 
@@ -289,9 +294,11 @@ class _ContributionCalculatorState extends State<_ContributionCalculator> {
   }
 
   void _select(int index) {
+    if (index == _selection) return;
     setState(() {
+      if (_custom) _customAmount = _amount.text;
       _selection = index;
-      if (index != 2) _amount.text = index == 0 ? '3000' : '6000';
+      _amount.text = index == 2 ? _customAmount : (index == 0 ? '3000' : '6000');
     });
   }
 
@@ -359,10 +366,21 @@ class _ContributionCalculatorState extends State<_ContributionCalculator> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     textStyle: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  icon: Icon(_custom ? Icons.check_circle : Icons.tune, size: 20),
-                  label: const Text('Personalizado', textAlign: TextAlign.center),
+                  icon: Icon(_custom ? Icons.check_circle : Icons.edit_outlined, size: 20),
+                  label: const Text('Elegir otro monto', textAlign: TextAlign.center),
                 ),
               ),
+              const SizedBox(height: 8),
+              Text(r'Monto sugerido: $10.000 CLP',
+                key: const ValueKey('patron-suggested-amount'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600, color: scheme.onSurface)),
+              const SizedBox(height: 4),
+              Text(r'Tú decides cuánto aportar, desde $3.000 CLP.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant)),
             ]);
           }),
           if (_custom) ...[
@@ -374,11 +392,9 @@ class _ContributionCalculatorState extends State<_ContributionCalculator> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(10)],
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                labelText: 'Monto (CLP)',
-                helperMaxLines: 2,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                labelText: 'Monto de tu aporte (CLP)',
                 errorMaxLines: 2,
-                helperText: 'Desde \$3.000 CLP',
                 errorText: quote == null ? 'Introduce un monto válido.' : null,
               ),
               onChanged: (_) => setState(() {}),
@@ -506,49 +522,98 @@ class _PatronAccountPanel extends StatelessWidget {
   final PatronStatus? status;
   final bool loading;
   final bool failed;
+  final bool updated;
   final VoidCallback? onRefresh;
   const _PatronAccountPanel({required this.status, required this.loading,
-    required this.failed, required this.onRefresh});
+    required this.failed, required this.updated, required this.onRefresh});
+
+  Widget _metric(BuildContext context, String label, int value, {Key? key}) {
+    final theme = Theme.of(context);
+    return Text.rich(
+      TextSpan(
+        text: '$label: ',
+        children: [
+          TextSpan(text: '$value', style: TextStyle(
+            color: theme.colorScheme.onSurface, fontWeight: FontWeight.w700,
+          )),
+        ],
+      ),
+      key: key,
+      style: AccountPresentation.supporting(context),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final status = this.status;
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final active = status?.activeUntil;
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Mi acceso', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 10),
+          Text('Mi acceso', style: AccountPresentation.heading(context)),
+          const SizedBox(height: 14),
           if (loading) ...[
             const LinearProgressIndicator(),
             const SizedBox(height: 12),
             const Text('Consultando vigencia y cupos…'),
           ] else if (status == null)
-            Text(failed ? 'No se pudo verificar tu acceso. Intenta nuevamente.'
-                : 'Acceso sin comprobar.', key: const ValueKey('patron-status-error'))
+            AccountNote(
+              key: const ValueKey('patron-status-error'),
+              icon: Icons.info_outline,
+              message: failed ? 'No se pudo verificar tu acceso. Intenta nuevamente.'
+                  : 'Acceso sin comprobar.',
+            )
           else ...[
-            if (active != null) ...[
-              Text('Acceso vigente según la última consulta',
-                key: const ValueKey('patron-active'),
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Text('Hasta: ${AccessInput.dateTimeLabel(active)} (hora local)'),
-            ] else ...[
-              Text('Sin vigencia activa', key: const ValueKey('patron-inactive'),
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              if (status.quota > 0)
-                const Text('Conservas los cupos asignados.'),
-            ],
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: active != null ? colors.primaryContainer : colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(active != null ? Icons.check_circle_outline : Icons.schedule_outlined,
+                      size: 22, color: colors.primary),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(active != null
+                            ? 'Acceso vigente según la última consulta'
+                            : 'Sin vigencia activa',
+                          key: ValueKey(active != null ? 'patron-active' : 'patron-inactive'),
+                          style: AccountPresentation.section(context)),
+                        if (active != null) ...[
+                          const SizedBox(height: 4),
+                          Text('Hasta: ${AccessInput.dateTimeLabel(active)} (hora local)',
+                            style: AccountPresentation.supporting(context)),
+                        ] else if (status.quota > 0) ...[
+                          const SizedBox(height: 4),
+                          Text('Conservas los cupos asignados.',
+                            style: AccountPresentation.supporting(context)),
+                        ],
+                      ],
+                    )),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
-            Text('Cupos asignados: ${status.quota}',
+            Text('Cupos de análisis', style: AccountPresentation.section(context)),
+            const SizedBox(height: 8),
+            _metric(context, 'Cupos asignados', status.quota,
               key: const ValueKey('patron-quota')),
-            const SizedBox(height: 8),
-            Text('Análisis guardados: ${status.savedCount}'),
-            const SizedBox(height: 8),
-            Text('Cupos sin utilizar: ${status.remaining}'),
+            const SizedBox(height: 6),
+            _metric(context, 'Análisis guardados', status.savedCount),
+            const SizedBox(height: 6),
+            _metric(context, 'Cupos sin utilizar', status.remaining),
             if (status.quota > 0) ...[
               const SizedBox(height: 10),
               LinearProgressIndicator(
@@ -559,11 +624,24 @@ class _PatronAccountPanel extends StatelessWidget {
           ],
           const SizedBox(height: 14),
           OutlinedButton.icon(
+            key: const ValueKey('patron-refresh-status'),
             onPressed: onRefresh,
             icon: const Icon(Icons.refresh),
-            label: const Text('Comprobar mi acceso'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            label: const Text('Actualizar estado', textAlign: TextAlign.center),
+            style: AccountPresentation.outlined(context),
           ),
+          if (updated && !loading && status != null) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              liveRegion: true,
+              child: Text('Estado actualizado.',
+                key: const ValueKey('patron-refresh-success'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.primary, fontWeight: FontWeight.w600,
+                )),
+            ),
+          ],
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => context.go(AppRoutes.account),

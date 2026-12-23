@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_routes.dart';
 import '../data/teacher_access_gateway.dart';
 import '../data/teacher_code_download.dart';
+import 'account_presentation.dart';
 
 /// F2.3-B local UI. Server grants are never inferred from role or a code string.
 class TeacherAccessView extends StatefulWidget {
@@ -220,11 +221,31 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Cerrar sesión estudiantil?'),
-        content: const Text('La identidad anónima no se puede recuperar después de cerrar sesión o borrar los datos del navegador. Un nuevo acceso puede consumir otro cupo.'),
+        scrollable: true,
+        title: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.logout_rounded, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text('¿Cerrar sesión estudiantil?',
+            style: AccountPresentation.heading(context))),
+        ]),
+        content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Al cerrar sesión o borrar los datos del navegador, no podrás recuperar tu sesión estudiantil.',
+            style: AccountPresentation.supporting(context)),
+          const SizedBox(height: 12),
+          const AccountNote(
+            icon: Icons.info_outline,
+            message: 'Un nuevo acceso puede consumir otro cupo.',
+          ),
+        ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Conservar sesión')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cerrar sesión')),
+          FilledButton.tonal(
+            onPressed: () => Navigator.pop(context, false),
+            style: AccountPresentation.tonal(context),
+            child: const Text('Conservar sesión', textAlign: TextAlign.center)),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: AccountPresentation.outlined(context),
+            child: const Text('Cerrar sesión', textAlign: TextAlign.center)),
         ],
       ),
     );
@@ -439,41 +460,85 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
       key: ValueKey(key), controller: controller, enabled: !_busy,
       keyboardType: keyboard, maxLength: maxLength,
       obscureText: secret, autocorrect: false, enableSuggestions: false,
-      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+      decoration: InputDecoration(labelText: label,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
     ),
   );
 
   Widget _studentContent() {
     if (_sessionId != null && !_gateway.isAnonymous) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Acceso estudiantil', style: AccountPresentation.heading(context)),
+        const SizedBox(height: 12),
         const Text('Tienes una sesión de cuenta adulta. Para usar un código estudiantil, cierra primero esa sesión desde Cuenta.'),
         TextButton(onPressed: _busy ? null : () => context.go(AppRoutes.account), child: const Text('Ir a Cuenta')),
       ]);
     }
     final until = _student?.activeUntil;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Acceso gratuito para estudiantes', style: Theme.of(context).textTheme.headlineSmall),
+      Text('Acceso estudiantil', style: AccountPresentation.heading(context)),
+      const SizedBox(height: 6),
+      Text('Acceso gratuito con código docente.',
+        style: AccountPresentation.supporting(context)),
       const SizedBox(height: 12),
       if (until != null) ...[
-        const Text('Última comprobación: acceso estudiantil vigente', key: ValueKey('student-active')),
-        Text('Vence: ${AccessInput.dateTimeLabel(until)} (hora local)'),
-        const SizedBox(height: 12),
+        AccountNote(
+          key: const ValueKey('student-active'),
+          highlighted: true,
+          icon: Icons.check_circle_outline,
+          title: 'Acceso vigente',
+          message: 'Vence: ${_ownerDate(until)} (hora local)',
+          detail: 'Según la última comprobación.',
+        ),
+        const SizedBox(height: 16),
+        Text('Mi perfil escolar', style: AccountPresentation.section(context)),
+        const SizedBox(height: 8),
         _field(_alias, 'Alias escolar (opcional)', 'student-alias', maxLength: 40),
-        const Text('No escribas tu nombre completo ni otros datos personales.'),
-        OutlinedButton(onPressed: _busy ? null : _saveAlias, child: const Text('Guardar alias')),
-        const SizedBox(height: 12),
+        Text('No escribas tu nombre completo ni otros datos personales.',
+          style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        OutlinedButton(onPressed: _busy ? null : _saveAlias,
+          style: AccountPresentation.outlined(context), child: const Text('Guardar alias')),
+        const Divider(height: 26),
+        Text('Código de acceso', style: AccountPresentation.section(context)),
+        const SizedBox(height: 8),
       ] else ...[
-        Text(_sessionId == null ? 'Introduce el código que te entregó el titular. No necesitas correo ni contraseña.'
-            : (_student == null ? 'Vigencia sin verificar. Comprueba el estado.'
-                : 'No hay un permiso estudiantil vigente.'), key: const ValueKey('student-inactive')),
+        if (_sessionId == null)
+          Text('Introduce el código que te entregó el titular. No necesitas correo ni contraseña.',
+            key: const ValueKey('student-inactive'),
+            style: AccountPresentation.lead(context))
+        else
+          AccountNote(
+            key: const ValueKey('student-inactive'),
+            icon: Icons.info_outline,
+            title: _student == null ? 'Vigencia sin verificar' : 'Acceso no vigente',
+            message: _student == null ? 'Comprueba el estado.'
+                : 'No hay un permiso estudiantil vigente.',
+          ),
         const SizedBox(height: 12),
       ],
       _field(_code, 'Código docente', 'student-code', maxLength: 64, secret: true),
-      FilledButton(onPressed: _busy ? null : _redeem, child: Text(until == null ? 'Canjear código' : 'Canjear otro código')),
+      FilledButton(onPressed: _busy ? null : _redeem,
+        style: AccountPresentation.primary(context),
+        child: Text(until == null ? 'Canjear código' : 'Canjear otro código')),
       if (_sessionId != null) ...[
-        OutlinedButton(onPressed: _busy ? null : () => _reload(), child: const Text('Comprobar vigencia')),
-        const Text('Conserva esta sesión en el mismo navegador. Cerrar sesión o borrar sus datos impide recuperarla.'),
-        TextButton(onPressed: _busy ? null : _logout, child: const Text('Cerrar sesión estudiantil')),
+        const SizedBox(height: 8),
+        OutlinedButton(onPressed: _busy ? null : () => _reload(),
+          style: AccountPresentation.outlined(context), child: const Text('Comprobar vigencia')),
+        const Divider(height: 26),
+        const AccountNote(
+          icon: Icons.info_outline,
+          title: 'Conserva tu sesión',
+          message: 'Usa el mismo navegador. Si cierras sesión o borras sus datos, no podrás recuperarla.',
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          key: const ValueKey('student-logout'),
+          onPressed: _busy ? null : _logout,
+          style: AccountPresentation.outlined(context),
+          icon: const Icon(Icons.logout_rounded, size: 19),
+          label: const Text('Cerrar sesión estudiantil', textAlign: TextAlign.center),
+        ),
       ],
     ]);
   }
@@ -712,7 +777,7 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
   Widget _ownerContent() {
     final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Códigos docentes', style: theme.textTheme.headlineSmall),
+      Text('Códigos docentes', style: AccountPresentation.heading(context)),
       const SizedBox(height: 16),
       if (_codes == null && _issued == null) ...[
         const Text('El listado no está autorizado o no se ha podido verificar. Solo el titular designado puede gestionar códigos.'),
@@ -753,10 +818,9 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.ownerMode ? 'Titular · entorno local' : 'Estudiante · entorno local', maxLines: 1, overflow: TextOverflow.ellipsis),
-      leading: IconButton(icon: const Icon(Icons.arrow_back),
-        tooltip: 'Volver a Cuenta', onPressed: _busy ? null : () => context.go(AppRoutes.account)),
+    appBar: AccountBackBar(
+      tooltip: 'Volver a Cuenta',
+      onBack: _busy ? null : () => context.go(AppRoutes.account),
     ),
     body: SafeArea(
       child: Align(
@@ -765,22 +829,36 @@ class _TeacherAccessViewState extends State<TeacherAccessView> {
           padding: const EdgeInsets.all(16),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: widget.ownerMode ? 940 : 600),
-            child: Card(child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (_busy) const LinearProgressIndicator(),
-                if (_notice != null) Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Semantics(liveRegion: true, child: Text(_notice!,
-                    style: TextStyle(color: _error ? Theme.of(context).colorScheme.error : null))),
-                ),
-                if (!_ready)
-                  TextButton(onPressed: _busy ? null : _initialize, child: const Text('Comprobar conexión'))
-                else if (widget.ownerMode) _ownerContent() else _studentContent(),
-                const SizedBox(height: 12),
-                TextButton(onPressed: _busy ? null : () => context.go(AppRoutes.catalog), child: const Text('Continuar al catálogo')),
-              ]),
-            )),
+            child: Card(
+              margin: EdgeInsets.zero,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (_busy) const LinearProgressIndicator(),
+                  if (_notice != null) Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Semantics(liveRegion: true, child: Text(_notice!,
+                      style: TextStyle(color: _error ? Theme.of(context).colorScheme.error : null))),
+                  ),
+                  if (!_ready)
+                    TextButton(onPressed: _busy ? null : _initialize, child: const Text('Comprobar conexión'))
+                  else if (widget.ownerMode) _ownerContent() else _studentContent(),
+                  const Divider(height: 24),
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('student-return-catalog'),
+                    onPressed: _busy ? null : () => context.go(AppRoutes.catalog),
+                    style: AccountPresentation.tonal(context),
+                    icon: const Icon(Icons.grid_view_rounded, size: 18),
+                    label: const Text('Continuar al catálogo', textAlign: TextAlign.center),
+                  ),
+                ]),
+              ),
+            ),
           ),
         ),
       ),

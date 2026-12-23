@@ -101,6 +101,54 @@ Future<void> login(WidgetTester tester, {String address = email}) async {
 }
 
 void main() {
+  testWidgets('F2.5-C.2: registro distingue beneficio, privacidad y aviso local',
+      (tester) async {
+    final fake = FakeAccount();
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() async => tester.binding.setSurfaceSize(null));
+    await openAccount(tester, fake);
+    final register = find.text('Crear una cuenta');
+    await tester.ensureVisible(register);
+    await tester.tap(register);
+    await tester.pumpAndSettle();
+    final lead = find.byKey(const ValueKey('account-register-lead'));
+    final note = find.byKey(const ValueKey('account-local-note'));
+    expect(lead, findsOneWidget);
+    expect(note, findsOneWidget);
+    expect(tester.widget<Text>(lead).style!.fontWeight, FontWeight.w600);
+    expect(find.text('Entorno de prueba local'), findsOneWidget);
+    expect(find.text('Solo para personas adultas. No introduzcas datos reales de estudiantes.'), findsOneWidget);
+    expect(tester.getBottomLeft(lead).dy, lessThan(tester.getTopLeft(note).dy));
+    expect(tester.getBottomLeft(note).dy, lessThan(tester.getTopLeft(emailField).dy));
+    await tester.ensureVisible(submit);
+    expect(tester.takeException(), isNull);
+    expect(fake.registerCalls, 0);
+  });
+
+  testWidgets('F2.5-C.1: Cuenta conserva encabezado interior y regreso tonal',
+      (tester) async {
+    final fake = FakeAccount();
+    final router = await openAccount(tester, fake);
+    final bar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(bar.title, isNull);
+    expect(find.byKey(const ValueKey('account-panel-back')), findsOneWidget);
+    expect(find.byTooltip('Volver al catálogo'), findsOneWidget);
+    expect(find.text('Iniciar sesión'), findsOneWidget);
+    await login(tester);
+    expect(find.text('Mi perfil'), findsOneWidget);
+    final button = find.byKey(const ValueKey('account-return-catalog'));
+    await tester.ensureVisible(button);
+    final theme = Theme.of(tester.element(button));
+    expect(tester.widget<FilledButton>(button).style!.backgroundColor!.resolve({}),
+      theme.colorScheme.primaryContainer);
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.catalog);
+    expect(fake.userId, email);
+    expect(tester.takeException(), isNull);
+  });
+
   test('F2.2: email, password policy, OTP and alias input boundaries', () {
     expect(AccountInput.email(' a@example.test '), isTrue);
     expect(AccountInput.email('bad address'), isFalse);

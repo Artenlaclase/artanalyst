@@ -7,6 +7,7 @@ import 'package:art_analyst_app/features/account/data/teacher_access_gateway.dar
 import 'package:art_analyst_app/features/account/views/teacher_access_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 class FakeAccess implements TeacherAccessGateway, AccountGateway {
   final changes = StreamController<String?>.broadcast(sync: true);
@@ -161,6 +162,82 @@ Future<void> fillOwner(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('F2.5-C.2: vigencia separada y confirmación de salida legible',
+      (tester) async {
+    final gateway = FakeAccess()
+      ..changeUser('student-a', anon: true)
+      ..until = DateTime.utc(2027, 6, 1, 12);
+    await showView(tester, gateway, mobile: true);
+    final status = key('student-active');
+    expect(status, findsOneWidget);
+    expect(find.descendant(of: status, matching: find.text('Acceso vigente')), findsOneWidget);
+    expect(find.descendant(of: status, matching: find.textContaining('Vence:')), findsOneWidget);
+    expect(find.descendant(of: status, matching: find.text('Según la última comprobación.')), findsOneWidget);
+    expect(tester.getBottomLeft(status).dy, lessThan(
+      tester.getTopLeft(find.text('Mi perfil escolar')).dy));
+    await tapText(tester, 'Cerrar sesión estudiantil');
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Un nuevo acceso puede consumir otro cupo.'), findsOneWidget);
+    expect(find.ancestor(of: find.text('Conservar sesión'),
+      matching: find.byWidgetPredicate((w) => w is FilledButton)), findsOneWidget);
+    await tapText(tester, 'Conservar sesión');
+    expect(gateway.logoutCalls, 0);
+    gateway.until = null;
+    await tapText(tester, 'Comprobar vigencia');
+    expect(status, findsNothing);
+    expect(find.text('Acceso no vigente'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('F2.5-C.1: panel estudiantil compacto, regreso tonal y cierre seguro',
+      (tester) async {
+    final gateway = FakeAccess()
+      ..changeUser('student-a', anon: true)
+      ..until = DateTime.utc(2027, 6, 1);
+    final router = GoRouter(
+      initialLocation: AppRoutes.studentAccess,
+      routes: [
+        GoRoute(path: AppRoutes.studentAccess,
+          builder: (_, __) => TeacherAccessView(gateway: gateway)),
+        GoRoute(path: AppRoutes.catalog,
+          builder: (_, __) => const Scaffold(body: Text('Catálogo de prueba'))),
+      ],
+    );
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+      router.dispose();
+      await gateway.changes.close();
+    });
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+        child: child!,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppBar>(find.byType(AppBar)).title, isNull);
+    expect(find.byTooltip('Volver a Cuenta'), findsOneWidget);
+    expect(find.text('Acceso estudiantil'), findsOneWidget);
+    expect(key('student-active'), findsOneWidget);
+    expect(tester.widget(key('student-logout')), isA<OutlinedButton>());
+    await tapText(tester, 'Cerrar sesión estudiantil');
+    await tapText(tester, 'Conservar sesión');
+    expect(gateway.logoutCalls, 0);
+    final target = key('student-return-catalog');
+    await tester.ensureVisible(target);
+    expect(tester.widget<FilledButton>(target).style!.backgroundColor!.resolve({}),
+      Theme.of(tester.element(target)).colorScheme.primaryContainer);
+    expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.catalog);
+    expect(gateway.userId, 'student-a');
+    expect(gateway.redemptionCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   test('F2.3-B: normalizacion y fechas calendario estrictas', () {
     expect(AccessInput.normalizeCode('0123-4567-89ab-cdef-fedc'), '0123456789ABCDEFFEDC');
     expect(AccessInput.normalizeCode('mal'), isNull);

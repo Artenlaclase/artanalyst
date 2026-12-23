@@ -16,7 +16,14 @@ import '../../features/account/data/patron_gateway.dart';
 import '../../features/account/views/patron_view.dart';
 import '../../features/account/views/patron_session_boundary.dart';
 import 'app_routes.dart';
+import 'catalogue_resume.dart';
 import 'artwork_route_view.dart';
+import '../first_analysis_gate.dart';
+import '../first_analysis_store_stub.dart'
+    if (dart.library.js_interop) '../first_analysis_store_web.dart' as preview_storage;
+import '../../features/account/data/access_resolver.dart';
+import '../../features/account/views/education_access_boundary.dart';
+import '../access_policy.dart';
 
 class AppRouter {
   static GoRouter createRouter({String? initialLocation, AccountGateway? accountGateway}) {
@@ -24,6 +31,13 @@ class AppRouter {
         ? accountGateway as TeacherAccessGateway : null;
     final patronAccess = accountGateway is PatronGateway
         ? accountGateway as PatronGateway : null;
+    // Only the configured account environment uses the guest preview gate.
+    // Unconfigured/offline legacy demos preserve their existing navigation.
+    final educationGateway = accountGateway is AccessReadGateway
+        ? accountGateway as AccessReadGateway : null;
+    final previewGate = educationGateway == null ? null
+        : FirstAnalysisGate(educationGateway,
+            preview_storage.createFirstAnalysisStore());
     final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
     final shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
     return GoRouter(
@@ -46,7 +60,7 @@ class AppRouter {
       ),
       routes: [
         GoRoute(path: '/', builder: (context, state) => PatronHeaderScope(
-          gateway: patronAccess, child: const WelcomeView(),
+          gateway: patronAccess, child: WelcomeView(educationGateway: educationGateway),
         )),
         // Explicit aliases ensure that existing internal links and bookmarks
         // still participate in GoRouter's normal redirect processing.
@@ -65,7 +79,18 @@ class AppRouter {
             if (accountGateway != null)
               GoRoute(
                 path: AppRoutes.account,
-                builder: (context, state) => AccountView(gateway: accountGateway, teacherAccess: teacherAccess),
+                builder: (context, state) {
+                  final artworkId = CatalogueResume.fromUri(state.uri);
+                  return AccountView(
+                    key: ValueKey(artworkId == null
+                        ? AppRoutes.account : state.uri.toString()),
+                    gateway: accountGateway,
+                    teacherAccess: teacherAccess,
+                    resumeArtworkId: artworkId,
+                    registerInitially: artworkId != null &&
+                        state.uri.queryParameters['modo'] == 'registro',
+                  );
+                },
               ),
             if (patronAccess != null)
               GoRoute(path: AppRoutes.patrons,
@@ -78,20 +103,31 @@ class AppRouter {
             ],
             GoRoute(
               path: AppRoutes.catalog,
-              builder: (context, state) => const CatalogView(),
+              builder: (context, state) => CatalogView(
+                key: ValueKey(state.uri.toString()),
+                educationGateway: educationGateway,
+                museumRequested: state.uri.queryParameters['seccion'] == 'museos',
+              ),
             ),
             GoRoute(
               path: '/obra/:slug',
               builder: (context, state) {
                 final reference = state.pathParameters['slug']!;
-                return ArtworkRouteView(key: ValueKey(reference), reference: reference);
+                return ArtworkRouteView(key: ValueKey(reference), reference: reference,
+                    previewGate: previewGate);
               },
             ),
             GoRoute(
               path: AppRoutes.study,
               builder: (context, state) {
                 final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0;
-                return StudyView(initialTab: tab);
+                return EducationalAreaGate(
+                  key: ValueKey(state.uri.toString()),
+                  gateway: educationGateway,
+                  feature: AccessFeature.study,
+                  title: 'Herramientas de estudio',
+                  content: (_) => StudyView(initialTab: tab),
+                );
               },
             ),
             GoRoute(

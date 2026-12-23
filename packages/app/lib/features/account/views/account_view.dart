@@ -2,20 +2,29 @@ import 'package:art_analyst_app/features/account/views/patron_session_boundary.d
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/router/catalogue_resume.dart';
+import '../../../core/access_policy.dart';
+import '../../catalog/cubit/catalog_cubit.dart';
+import '../data/access_resolver.dart';
+import 'account_presentation.dart';
 import '../data/account_gateway.dart';
 import '../data/teacher_access_gateway.dart';
 
 enum _Mode { login, register, confirm, requestRecovery, recover }
 
-/// An optional local-development account. The public educational routes are
-/// never gated by account state. No account button exists in the normal build.
+/// The existing account flow, optionally returning to one validated
+/// catalogue artwork after a verified adult sign-in or confirmation.
 class AccountView extends StatefulWidget {
   final AccountGateway gateway;
   final TeacherAccessGateway? teacherAccess;
-  const AccountView({super.key, required this.gateway, this.teacherAccess});
+  final String? resumeArtworkId;
+  final bool registerInitially;
+  const AccountView({super.key, required this.gateway, this.teacherAccess,
+    this.resumeArtworkId, this.registerInitially = false});
 
   @override
   State<AccountView> createState() => _AccountViewState();
@@ -37,10 +46,14 @@ class _AccountViewState extends State<AccountView> {
   bool _ready = false;
   bool _pendingSync = false;
   bool _canManageCodes = false;
+  int _identityRevision = 0;
 
   @override
   void initState() {
     super.initState();
+    if (widget.registerInitially && widget.resumeArtworkId != null) {
+      _mode = _Mode.register;
+    }
     _initialize();
   }
 
@@ -53,6 +66,7 @@ class _AccountViewState extends State<AccountView> {
       _sub ??= widget.gateway.sessionChanges.listen((id) {
         if (!mounted) return;
         if (id != _sessionId) {
+          _identityRevision++;
           setState(() { _sessionId = id; _profile = null; _canManageCodes = false; _alias.clear(); });
           if (_busy) {
             _pendingSync = true;
@@ -62,6 +76,7 @@ class _AccountViewState extends State<AccountView> {
         }
       }, onError: (Object error, StackTrace stack) {
         if (!mounted) return;
+        _identityRevision++;
         setState(() {
           _profile = null; _canManageCodes = false;
           _alias.clear();
@@ -183,6 +198,9 @@ class _AccountViewState extends State<AccountView> {
           break;
       }
       await _syncProfile();
+      if (mode == _Mode.login || mode == _Mode.confirm) {
+        await _resumeCatalogue();
+      }
     } catch (_) {
       _message('No se pudo completar la solicitud. Revisa los datos, el código o la conexión e inténtalo nuevamente.', error: true);
       // A session may actually have changed even if the subsequent read failed.
@@ -195,6 +213,53 @@ class _AccountViewState extends State<AccountView> {
       }
     } finally {
       if (mounted) { _password.clear(); _code.clear(); }
+      _finish();
+    }
+  }
+
+  Future<void> _resumeCatalogue() async {
+    final target = widget.resumeArtworkId;
+    if (target == null || !mounted) return;
+    final gateway = widget.gateway;
+    final id = gateway.userId;
+    if (gateway is! AccessReadGateway || id == null ||
+        id != _sessionId || _profile?.id != id) {
+      _message('Comprueba tu perfil y verifica tu correo para volver a la obra.',
+        error: true);
+      return;
+    }
+    final revision = _identityRevision;
+    final snapshot = await AccessResolver(gateway as AccessReadGateway).resolve();
+    if (!mounted || revision != _identityRevision ||
+        gateway.userId != id || _sessionId != id ||
+        ModalRoute.of(context)?.isCurrent == false) return;
+    if (snapshot.userId != id ||
+        (snapshot.mode != AccessMode.account && snapshot.mode != AccessMode.patron)) {
+      _message('No pudimos comprobar tu correo y acceso. Reintenta o cierra sesión para verificar tu correo.',
+        error: true);
+      return;
+    }
+    final destination = CatalogueResume.destination(
+      context.read<CatalogCubit>().state, target);
+    if (destination == null) {
+      _message('No encontramos la obra en el catálogo disponible. Puedes volver al catálogo.',
+        error: true);
+      return;
+    }
+    // The destination route repeats the catalogue/license/session boundary.
+    context.go(destination);
+  }
+
+  Future<void> _retryResume() async {
+    if (_busy || !mounted) return;
+    setState(() { _busy = true; _notice = null; _error = false; });
+    try {
+      await _syncProfile();
+      await _resumeCatalogue();
+    } catch (_) {
+      _message('No pudimos comprobar el acceso. Reintenta con conexión.',
+        error: true);
+    } finally {
       _finish();
     }
   }
@@ -274,19 +339,39 @@ class _AccountViewState extends State<AccountView> {
     return Form(
       key: _formKey,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(_heading, style: theme.textTheme.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w800,
-          color: colors.onSurface,
-        )),
+        Text(_heading, style: AccountPresentation.heading(context)),
         const SizedBox(height: 8),
         if (_mode == _Mode.login)
           Text('Solicitamos tu correo para proteger el acceso y prevenir usos indebidos.',
-            style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
-        if (_mode == _Mode.register)
-          const Text('Cuenta de prueba local para personas adultas. No introduzcas datos reales de estudiantes. El catálogo sigue abierto sin cuenta.'),
-        if (needsCode)
-          const Text('Introduce el código de seis dígitos del correo local (Mailpit).'),
-        const SizedBox(height: 12),
+            style: AccountPresentation.supporting(context)),
+        if (_mode == _Mode.register) ...[
+          Text('Regístrate gratis para analizar las 34 obras del catálogo.',
+            key: const ValueKey('account-register-lead'),
+            style: AccountPresentation.lead(context)),
+          const SizedBox(height: 8),
+          Text('Solicitamos tu correo por seguridad y para prevenir usos indebidos.',
+            style: AccountPresentation.supporting(context)),
+          const SizedBox(height: 12),
+          const AccountNote(
+            key: ValueKey('account-local-note'),
+            icon: Icons.info_outline,
+            title: 'Entorno de prueba local',
+            message: 'Solo para personas adultas. No introduzcas datos reales de estudiantes.',
+          ),
+        ],
+        if (_mode == _Mode.requestRecovery)
+          Text('Ingresa tu correo para solicitar un código de recuperación.',
+            style: AccountPresentation.supporting(context)),
+        if (needsCode) ...[
+          Text('Introduce el código de seis dígitos del correo local (Mailpit).',
+            style: AccountPresentation.lead(context)),
+          if (widget.resumeArtworkId != null && _mode == _Mode.confirm) ...[
+            const SizedBox(height: 8),
+            Text('Después de verificar tu correo podrás volver a la obra que elegiste.',
+              style: AccountPresentation.supporting(context)),
+          ],
+        ],
+        const SizedBox(height: 16),
         TextFormField(
           key: const ValueKey('account-email'),
           controller: _email, enabled: !_busy,
@@ -373,16 +458,33 @@ class _AccountViewState extends State<AccountView> {
   Widget _signedIn() {
     if (widget.teacherAccess?.isAnonymous == true) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Sesión estudiantil', style: Theme.of(context).textTheme.headlineSmall),
+        Text('Sesión estudiantil', style: AccountPresentation.heading(context)),
+        const SizedBox(height: 10),
         const Text('Consulta la vigencia, el alias o el cierre de tu sesión desde Acceso estudiante.'),
         FilledButton(onPressed: _busy ? null : () => context.go(AppRoutes.studentAccess),
           child: const Text('Acceso estudiante')),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Text('Mi perfil', style: Theme.of(context).textTheme.headlineSmall),
+    Text('Mi perfil', style: AccountPresentation.heading(context)),
     const SizedBox(height: 12),
-    const Text('Una cuenta no activa por sí sola permisos de Estudiante o Mecenas.'),
+    Text('Con tu correo verificado puedes analizar las 34 obras del catálogo.',
+      style: AccountPresentation.lead(context)),
+    const SizedBox(height: 8),
+    Text('El acceso completo requiere una vigencia de Estudiante o Mecenas.',
+      style: AccountPresentation.supporting(context)),
+    const SizedBox(height: 6),
+    Text('El guardado de análisis todavía no está habilitado.',
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant)),
+    if (widget.resumeArtworkId != null) ...[
+      const SizedBox(height: 12),
+      FilledButton.tonal(
+        key: const ValueKey('account-resume'),
+        onPressed: _busy ? null : _retryResume,
+        child: const Text('Continuar a la obra'),
+      ),
+    ],
     const SizedBox(height: 16),
     if (_profile != null) ...[
       TextField(
@@ -390,16 +492,20 @@ class _AccountViewState extends State<AccountView> {
         controller: _alias,
         enabled: !_busy,
         maxLength: 40,
-        decoration: const InputDecoration(labelText: 'Alias (opcional)', border: OutlineInputBorder()),
+        decoration: _fieldDecoration('Alias (opcional)', Icons.person_outline),
       ),
-      FilledButton(onPressed: _busy ? null : _saveAlias, child: const Text('Guardar alias')),
+      FilledButton(onPressed: _busy ? null : _saveAlias,
+        style: AccountPresentation.primary(context), child: const Text('Guardar alias')),
     ] else
       OutlinedButton(onPressed: _busy ? null : _reload, child: const Text('Comprobar perfil')),
     const SizedBox(height: 12),
     if (_canManageCodes)
       FilledButton(onPressed: _busy ? null : () => context.go(AppRoutes.teacherCodes),
         child: const Text('Administrar códigos docentes')),
-    OutlinedButton(onPressed: _busy ? null : _logout, child: const Text('Cerrar sesión')),
+    OutlinedButton.icon(onPressed: _busy ? null : _logout,
+      style: AccountPresentation.outlined(context),
+      icon: const Icon(Icons.logout_rounded, size: 19),
+      label: const Text('Cerrar sesión', textAlign: TextAlign.center)),
   ]);
   }
 
@@ -476,10 +582,13 @@ class _AccountViewState extends State<AccountView> {
             _signedIn()
           else
             _authForm(),
-          const Divider(height: 16),
-          TextButton(
+          const Divider(height: 24),
+          FilledButton.tonalIcon(
+            key: const ValueKey('account-return-catalog'),
             onPressed: () => context.go(AppRoutes.catalog),
-            child: const Text('Continuar al catálogo'),
+            style: AccountPresentation.tonal(context),
+            icon: const Icon(Icons.grid_view_rounded, size: 18),
+            label: const Text('Continuar al catálogo', textAlign: TextAlign.center),
           ),
         ]),
       ),
@@ -488,14 +597,10 @@ class _AccountViewState extends State<AccountView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Cuenta'),
+    appBar: AccountBackBar(
       actions: const [PatronHeaderAction(), SizedBox(width: 8)],
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        tooltip: 'Volver al catálogo',
-        onPressed: () => context.go(AppRoutes.catalog),
-      ),
+      tooltip: 'Volver al catálogo',
+      onBack: () => context.go(AppRoutes.catalog),
     ),
     body: SafeArea(
       child: Center(

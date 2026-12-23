@@ -206,6 +206,51 @@ void expectCompactPortrait(WidgetTester tester, String id) {
 }
 
 void main() {
+  testWidgets('F2.5-C.2: monto sugerido editable y conserva elección personalizada',
+      (tester) async {
+    final fake = FakePatron();
+    await openPatron(tester, fake, mobile: true);
+    expect(find.text(r'Monto sugerido: $10.000 CLP'), findsOneWidget);
+    expect(find.text(r'$3.000 CLP'), findsOneWidget);
+    await tapKey(tester, 'patron-custom');
+    expect(tester.widget<TextField>(key('patron-amount')).controller!.text, '10000');
+    expect(find.text(r'$10.000 CLP'), findsOneWidget);
+    expect(find.text('30 días de acceso'), findsOneWidget);
+    expect(find.text('33 análisis adicionales para guardar'), findsOneWidget);
+    await tester.ensureVisible(key('patron-amount'));
+    await tester.enterText(key('patron-amount'), '4500');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'patron-two');
+    expect(find.text('20 análisis adicionales para guardar'), findsOneWidget);
+    await tapKey(tester, 'patron-custom');
+    expect(tester.widget<TextField>(key('patron-amount')).controller!.text, '4500');
+    expect(find.text('15 análisis adicionales para guardar'), findsOneWidget);
+    expect(fake.mutationCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('F2.5-C.1: Mecenas explica otro monto sin modificar la cotización',
+      (tester) async {
+    final fake = FakePatron();
+    await openPatron(tester, fake, mobile: true);
+    expect(tester.widget<AppBar>(find.byType(AppBar)).title, isNull);
+    expect(find.byKey(const ValueKey('account-panel-back')), findsOneWidget);
+    expect(find.text('Elegir otro monto'), findsOneWidget);
+    expect(find.text(r'Tú decides cuánto aportar, desde $3.000 CLP.'), findsOneWidget);
+    await tapKey(tester, 'patron-custom');
+    await tester.ensureVisible(key('patron-amount'));
+    await tester.enterText(key('patron-amount'), '4500');
+    await tester.pumpAndSettle();
+    expect(find.text('30 días de acceso'), findsOneWidget);
+    expect(find.text('15 análisis adicionales para guardar'), findsOneWidget);
+    await tester.enterText(key('patron-amount'), '2999');
+    await tester.pumpAndSettle();
+    expect(key('patron-quote'), findsNothing);
+    expect(find.text('Introduce un monto válido.'), findsOneWidget);
+    expect(fake.mutationCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   test('F2.4-B.3: fixed activation period, proportional quota and integer bounds', () {
     for (final entry in [
       (3000, 30, 10), (4500, 30, 15), (6000, 30, 20),
@@ -296,17 +341,44 @@ void main() {
       ..until = DateTime.now().add(const Duration(days: 10));
     await openPatron(tester, fake);
     fake.failStatus = true;
-    await tester.tap(find.text('Comprobar mi acceso'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, 'patron-refresh-status');
     expect(key('patron-active'), findsNothing);
     expect(key('patron-quota'), findsNothing);
     expect(key('patron-status-error'), findsOneWidget);
     expect(key('patron-quote'), findsNothing);
     expect(key('patron-quote-withheld'), findsOneWidget);
     fake.failStatus = false;
-    await tester.tap(find.text('Comprobar mi acceso'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, 'patron-refresh-status');
     expect(key('patron-quota'), findsOneWidget);
+  });
+
+  testWidgets('F2.5-D.1.1: actualización manual informa el resultado aunque no cambie la vigencia',
+      (tester) async {
+    final fake = FakePatron()..change('adult-a');
+    await openPatron(tester, fake, mobile: true);
+    final initialCalls = fake.statusCalls;
+    expect(key('patron-inactive'), findsOneWidget);
+    expect(key('patron-refresh-success'), findsNothing);
+    expect(find.text('Comprobar mi acceso'), findsNothing);
+    expect(find.text('Actualizar estado'), findsOneWidget);
+    await tapKey(tester, 'patron-refresh-status');
+    expect(fake.statusCalls, initialCalls + 1);
+    expect(key('patron-inactive'), findsOneWidget);
+    expect(find.text('Estado actualizado.'), findsOneWidget);
+    fake.until = DateTime.now().add(const Duration(days: 30));
+    fake.quota = 10;
+    await tapKey(tester, 'patron-refresh-status');
+    expect(key('patron-active'), findsOneWidget);
+    expect(find.text('Cupos asignados: 10'), findsOneWidget);
+    expect(find.text('Estado actualizado.'), findsOneWidget);
+    fake.failStatus = true;
+    await tapKey(tester, 'patron-refresh-status');
+    expect(key('patron-refresh-success'), findsNothing);
+    expect(key('patron-active'), findsNothing);
+    expect(key('patron-quota'), findsNothing);
+    expect(key('patron-status-error'), findsOneWidget);
+    expect(fake.mutationCalls, 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('F2.4-B: late personal response discarded after sign out', (tester) async {
@@ -633,6 +705,9 @@ void main() {
     expect(find.text('Sin días ni cupos adicionales'), findsOneWidget);
     expect(find.text('20 análisis adicionales para guardar'), findsNothing);
     await tapKey(tester, 'patron-custom');
+    expect(tester.widget<TextField>(key('patron-amount')).controller!.text, '10000');
+    expect(find.text('Sin días ni cupos adicionales'), findsOneWidget);
+    expect(find.text('33 análisis adicionales para guardar'), findsNothing);
     await tester.ensureVisible(key('patron-amount'));
     await tester.enterText(key('patron-amount'), '9000');
     await tester.pumpAndSettle();
@@ -650,9 +725,7 @@ void main() {
     await openPatron(tester, fake);
     expect(key('patron-voluntary-notice'), findsOneWidget);
     fake.until = null;
-    await tester.ensureVisible(find.text('Comprobar mi acceso'));
-    await tester.tap(find.text('Comprobar mi acceso'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, 'patron-refresh-status');
     expect(key('patron-voluntary-notice'), findsNothing);
     expect(find.text('30 días de acceso'), findsOneWidget);
     expect(find.text('10 análisis adicionales para guardar'), findsOneWidget);
