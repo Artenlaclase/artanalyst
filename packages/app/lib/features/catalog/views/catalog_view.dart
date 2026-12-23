@@ -1,5 +1,8 @@
 import 'package:art_analyst_app/features/account/views/patron_session_boundary.dart';
 import 'package:flutter/material.dart';
+import '../../../core/access_policy.dart';
+import '../../account/data/access_resolver.dart';
+import '../../account/views/education_access_boundary.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:art_analyst_app/core/router/app_routes.dart';
@@ -12,10 +15,24 @@ import 'widgets/restricted_artworks_view.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
 
 class CatalogView extends StatelessWidget {
-  const CatalogView({super.key});
+  final AccessReadGateway? educationGateway;
+  final bool museumRequested;
+  const CatalogView({super.key, this.educationGateway, this.museumRequested = false});
 
   @override
   Widget build(BuildContext context) {
+    final reader = educationGateway;
+    if (reader == null) return _build(context, null, () {});
+    return EducationAccessBoundary(
+      gateway: reader,
+      builder: (context, snapshot, retry) => _build(context, snapshot, retry),
+    );
+  }
+
+  Widget _build(BuildContext context, AccessSnapshot? snapshot, VoidCallback retry) {
+    final configured = educationGateway != null;
+    final museumsLocked = snapshot != null &&
+        educationPolicy.decide(snapshot, AccessFeature.openMuseums) != AccessDecision.allowed;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 700;
@@ -105,7 +122,13 @@ class CatalogView extends StatelessWidget {
             );
           }
 
-          final loaded = state as CatalogLoaded;
+          final current = state as CatalogLoaded;
+          // In the configured app, the URL determines the museum entry.
+          // A retained Cubit selection cannot reopen a protected explorer.
+          final loaded = configured
+              ? current.copyWith(isMuseumSearchMode: museumRequested,
+                  isRestrictedMode: !museumRequested && current.isRestrictedMode)
+              : current;
           final isMuseumMode = loaded.isMuseumSearchMode;
           final isRestrictedMode = loaded.isRestrictedMode;
           final artworks = loaded.catalogDisplayPage;
@@ -115,9 +138,22 @@ class CatalogView extends StatelessWidget {
             children: [
               CatalogSectionSelector(
                 loaded: loaded,
-                onCatalog: () => context.read<CatalogCubit>().setMuseumSearchMode(false),
-                onMuseums: () => context.read<CatalogCubit>().setMuseumSearchMode(true),
-                onRestricted: () => context.read<CatalogCubit>().showRestrictedArtworks(),
+                museumsLocked: museumsLocked,
+                onCatalog: () {
+                  context.read<CatalogCubit>().setMuseumSearchMode(false);
+                  if (configured && museumRequested) context.go(AppRoutes.catalog);
+                },
+                onMuseums: () {
+                  if (configured) {
+                    context.go('${AppRoutes.catalog}?seccion=museos');
+                  } else {
+                    context.read<CatalogCubit>().setMuseumSearchMode(true);
+                  }
+                },
+                onRestricted: () {
+                  context.read<CatalogCubit>().showRestrictedArtworks();
+                  if (configured && museumRequested) context.go(AppRoutes.catalog);
+                },
               ),
 
               if (isRestrictedMode)
@@ -125,6 +161,20 @@ class CatalogView extends StatelessWidget {
                   child: RestrictedArtworksView(
                     artworks: loaded.restrictedArtworks,
                     educationalArtworks: loaded.educationalArtworks,
+                  ),
+                )
+              else if (isMuseumMode && museumsLocked)
+                Expanded(
+                  child: EducationLockedView(
+                    title: 'Museos y colecciones',
+                    feature: AccessFeature.openMuseums,
+                    snapshot: snapshot!,
+                    gateway: educationGateway!,
+                    retry: retry,
+                    onCatalogue: () {
+                      context.read<CatalogCubit>().setMuseumSearchMode(false);
+                      context.go(AppRoutes.catalog);
+                    },
                   ),
                 )
               else if (isMuseumMode)

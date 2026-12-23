@@ -15,9 +15,11 @@ class CatalogSectionSelector extends StatelessWidget {
   final VoidCallback onCatalog;
   final VoidCallback onMuseums;
   final VoidCallback onRestricted;
+  final bool museumsLocked;
 
   const CatalogSectionSelector({super.key, required this.loaded,
-    required this.onCatalog, required this.onMuseums, required this.onRestricted});
+    required this.onCatalog, required this.onMuseums, required this.onRestricted,
+    this.museumsLocked = false});
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +67,8 @@ class CatalogSectionSelector extends StatelessWidget {
           !loaded.isMuseumSearchMode && !loaded.isRestrictedMode,
           const Color(0xFF8B4513), onCatalog);
         final museums = option('Museos Abiertos (PD)',
-          Icons.museum_rounded, loaded.isMuseumSearchMode,
+          museumsLocked ? Icons.lock_outline_rounded : Icons.museum_rounded,
+          loaded.isMuseumSearchMode,
           const Color(0xFF2E7D32), onMuseums);
         final masterpieces = option('Obras maestras ($masterpieceCount)',
           Icons.gavel_rounded, loaded.isRestrictedMode,

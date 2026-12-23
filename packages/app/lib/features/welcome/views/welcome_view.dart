@@ -1,5 +1,9 @@
 import 'package:art_analyst_app/features/account/views/patron_session_boundary.dart';
 import 'package:flutter/material.dart';
+import '../../../core/access_policy.dart';
+import '../../../core/router/app_routes.dart';
+import '../../account/data/access_resolver.dart';
+import '../../account/views/education_access_boundary.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:art_analyst_app/core/widgets/app_logo.dart';
@@ -11,7 +15,8 @@ import 'package:art_analyst_app/features/catalog/cubit/catalog_cubit.dart';
 /// retrato de Van Gogh integrado en cabecera, 3 tarjetas interactivas conectadas
 /// a las funciones principales y acceso directo al catálogo.
 class WelcomeView extends StatelessWidget {
-  const WelcomeView({super.key});
+  final AccessReadGateway? educationGateway;
+  const WelcomeView({super.key, this.educationGateway});
 
   static const Color _bgDark = Color(0xFF150E0A);
   static const Color _bgMid = Color(0xFF1D140E);
@@ -20,8 +25,12 @@ class WelcomeView extends StatelessWidget {
   static const Color _accentDeep = Color(0xFFC25E12);
 
   void _enterCatalog(BuildContext context, {bool openMuseums = false}) {
+    if (openMuseums && educationGateway != null) {
+      context.go('${AppRoutes.catalog}?seccion=museos');
+      return;
+    }
     context.read<CatalogCubit>().setMuseumSearchMode(openMuseums);
-    context.go('/catalog');
+    context.go(AppRoutes.catalog);
   }
 
   @override
@@ -304,6 +313,17 @@ class WelcomeView extends StatelessWidget {
   }
 
   Widget _buildFeatureCards(BuildContext context) {
+    final reader = educationGateway;
+    if (reader == null) return _featureCards(context, null);
+    return EducationAccessBoundary(
+      gateway: reader,
+      builder: (context, snapshot, _) => _featureCards(context, snapshot),
+    );
+  }
+
+  Widget _featureCards(BuildContext context, AccessSnapshot? snapshot) {
+    bool locked(AccessFeature feature) => snapshot != null &&
+        educationPolicy.decide(snapshot, feature) != AccessDecision.allowed;
     return Column(
       children: [
         _WelcomeFeatureCard(
@@ -316,15 +336,19 @@ class WelcomeView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _WelcomeFeatureCard(
+          key: const ValueKey('welcome-study'),
+          locked: locked(AccessFeature.study),
           icon: Icons.search_rounded,
           title: 'Analiza obras con\nherramientas especializadas',
           subtitle: 'Descubre su contexto, estilo y significado.',
           imageAsset: 'assets/images/monet.jpg',
           imageAlignment: Alignment.center,
-          onTap: () => context.go('/study'),
+          onTap: () => context.go(AppRoutes.study),
         ),
         const SizedBox(height: 12),
         _WelcomeFeatureCard(
+          key: const ValueKey('welcome-museums'),
+          locked: locked(AccessFeature.openMuseums),
           icon: Icons.account_balance_rounded,
           title: 'Conoce museos\ny colecciones',
           subtitle: 'Recorre instituciones y amplía tu mirada.',
@@ -412,8 +436,11 @@ class _WelcomeFeatureCard extends StatelessWidget {
   final String imageAsset;
   final Alignment imageAlignment;
   final VoidCallback onTap;
+  final bool locked;
 
   const _WelcomeFeatureCard({
+    super.key,
+    this.locked = false,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -515,6 +542,15 @@ class _WelcomeFeatureCard extends StatelessWidget {
                                 height: 1.3,
                               ),
                             ),
+                            if (locked) ...[
+                              const SizedBox(height: 6),
+                              const Text('Acceso con vigencia',
+                                style: TextStyle(
+                                  color: Color(0xFFFFC78E),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                )),
+                            ],
                           ],
                         ),
                       ),
@@ -530,10 +566,13 @@ class _WelcomeFeatureCard extends StatelessWidget {
                           width: 1.2,
                         ),
                       ),
-                      child: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFFF6E6D8),
-                        size: 20,
+                      child: Tooltip(
+                        message: locked ? 'Requiere acceso vigente' : 'Abrir',
+                        child: Icon(
+                          locked ? Icons.lock_outline_rounded : Icons.chevron_right_rounded,
+                          color: const Color(0xFFF6E6D8),
+                          size: 20,
+                        ),
                       ),
                     ),
                   ],
